@@ -40,12 +40,14 @@ export async function getTitleReviews(
       reviews.map(async (r) => {
         try {
           const user = await User.findOne({ uid: r.uid }).select('name username avatar email').lean();
-          const authorUsername = user && user.username && user.username !== 'cinephile' 
+          const cleanEmailUser = user?.email ? user.email.split('@')[0] : null;
+          const authorUsername = user && user.username && user.username !== 'cinephile' && user.username !== 'user'
             ? user.username 
-            : (user?.email ? user.email.split('@')[0] : `user_${r.uid.substring(0, 6)}`);
-          const authorName = user && user.name && user.name !== 'Cinephile' && user.name !== 'Movie Enthusiast'
+            : (cleanEmailUser || r.uid.substring(0, 8));
+          
+          const authorName = user && user.name && user.name !== 'Cinephile' && user.name !== 'Movie Enthusiast' && !user.name.startsWith('User_')
             ? user.name
-            : (user?.username ? `@${user.username}` : `User_${r.uid.substring(0, 6)}`);
+            : `@${authorUsername}`;
           const authorAvatar = user?.avatar || '';
 
           return {
@@ -60,8 +62,8 @@ export async function getTitleReviews(
           return {
             ...r.toObject(),
             author: {
-              name: 'Movie Enthusiast',
-              username: 'user',
+              name: `@user_${r.uid.substring(0, 6)}`,
+              username: r.uid.length > 6 ? r.uid.substring(0, 8) : 'user',
               avatar: '',
             },
           };

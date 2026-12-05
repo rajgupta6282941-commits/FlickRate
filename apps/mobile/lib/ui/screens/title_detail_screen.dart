@@ -313,11 +313,15 @@ class _CommunityReviewsSection extends ConsumerWidget {
             var name = author['name'] as String? ?? '';
             var username = author['username'] as String? ?? '';
             final uid = r['uid'] as String? ?? '';
-            if (name.isEmpty || name == 'Cinephile' || name == 'Movie Enthusiast') {
-              name = username.isNotEmpty && username != 'cinephile' ? '@$username' : (uid.isNotEmpty ? 'User_${uid.substring(0, 6)}' : 'User');
+            if (username.isEmpty ||
+                username == 'cinephile' ||
+                username == 'user') {
+              username = uid.isNotEmpty ? uid.substring(0, 8) : 'moviefan';
             }
-            if (username.isEmpty || username == 'cinephile') {
-              username = uid.isNotEmpty ? uid.substring(0, 8) : 'user';
+            if (name.isEmpty ||
+                name == 'Cinephile' ||
+                name == 'Movie Enthusiast') {
+              name = '@$username';
             }
             final body = r['body'] as String? ?? '';
             final rating = (r['rating'] as num?)?.toDouble() ?? 5.0;
