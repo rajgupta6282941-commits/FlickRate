@@ -100,7 +100,10 @@ export async function getUserByUsername(
     const rawUsername = (req.params.username || '') as string;
     const cleanUsername = rawUsername.toLowerCase().replace('@', '').trim();
     const user = await User.findOne({
-      username: new RegExp(`^${cleanUsername}$`, 'i'),
+      $or: [
+        { username: new RegExp(`^${cleanUsername}$`, 'i') },
+        { uid: cleanUsername },
+      ],
     }).populate('followers following', 'name username avatar');
     if (!user) {
       res

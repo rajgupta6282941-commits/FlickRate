@@ -41,17 +41,14 @@ export async function getTitleReviews(
         try {
           const user = await User.findOne({ uid: r.uid }).select('name username avatar email').lean();
           
-          const cleanEmailUser = user?.email ? user.email.split('@')[0] : null;
           const authorUsername = (user?.username && user.username !== 'cinephile' && user.username !== 'user')
             ? user.username 
-            : (r.username && r.username !== 'cinephile' ? r.username : (cleanEmailUser || r.uid.substring(0, 8)));
+            : (user?.email ? user.email.split('@')[0] : (r.username && r.username !== 'cinephile' ? r.username : r.uid.substring(0, 8)));
           
           const authorName = (user?.name && user.name !== 'Cinephile' && user.name !== 'Movie Enthusiast' && user.name !== 'Film Fanatic' && !user.name.startsWith('User_'))
             ? user.name
-            : (r.name && r.name !== 'Cinephile' && r.name !== 'Movie Enthusiast' && r.name !== 'Film Fanatic' && !r.name.startsWith('User_')
-                ? r.name
-                : authorUsername);
-                
+            : authorUsername;
+
           const authorAvatar = user?.avatar || '';
 
           return {
