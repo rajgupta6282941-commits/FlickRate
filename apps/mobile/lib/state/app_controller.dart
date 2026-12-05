@@ -90,13 +90,25 @@ class AppController extends Notifier<AppState> {
     return const AppState();
   }
 
+  String? get _uid => FirebaseAuth.instance.currentUser?.uid;
+
   Future<void> _restore() async {
     try {
-      final watchlistRaw = await _preferences.getString('flickrate.watchlist');
-      final reviewsRaw = await _preferences.getString('flickrate.reviews');
-      final votesRaw = await _preferences.getString('flickrate.poll_votes');
-      final likesRaw = await _preferences.getString('flickrate.likes');
-      final listsRaw = await _preferences.getString('flickrate.custom_lists');
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        state = const AppState(isRestoring: false);
+        return;
+      }
+      final uid = user.uid;
+
+      final watchlistRaw =
+          await _preferences.getString('flickrate.watchlist.$uid');
+      final reviewsRaw = await _preferences.getString('flickrate.reviews.$uid');
+      final votesRaw =
+          await _preferences.getString('flickrate.poll_votes.$uid');
+      final likesRaw = await _preferences.getString('flickrate.likes.$uid');
+      final listsRaw =
+          await _preferences.getString('flickrate.custom_lists.$uid');
 
       var watchlist = (jsonDecode(watchlistRaw ?? '[]') as List<dynamic>)
           .map((value) => (value as num).toInt())
@@ -119,14 +131,13 @@ class AppController extends Notifier<AppState> {
           .toList();
 
       try {
-        final user = FirebaseAuth.instance.currentUser;
-        if (user != null && apiBaseUrl.isNotEmpty) {
+        if (apiBaseUrl.isNotEmpty) {
           final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
           final responses = await Future.wait([
             dio.get<Map<String, dynamic>>('/api/v1/watchlist/me',
-                options: Options(headers: {'x-firebase-uid': user.uid})),
+                options: Options(headers: {'x-firebase-uid': uid})),
             dio.get<Map<String, dynamic>>('/api/v1/reviews/me',
-                options: Options(headers: {'x-firebase-uid': user.uid})),
+                options: Options(headers: {'x-firebase-uid': uid})),
           ]);
 
           final serverWatchlist =
@@ -136,7 +147,7 @@ class AppController extends Notifier<AppState> {
           if (serverWatchlist.isNotEmpty) {
             watchlist = serverWatchlist;
             await _preferences.setString(
-                'flickrate.watchlist', jsonEncode(watchlist.toList()));
+                'flickrate.watchlist.$uid', jsonEncode(watchlist.toList()));
           }
 
           final serverReviews =
@@ -159,7 +170,7 @@ class AppController extends Notifier<AppState> {
               }
             }
             await _preferences.setString(
-              'flickrate.reviews',
+              'flickrate.reviews.$uid',
               jsonEncode(
                   reviewMap.values.map((item) => item.toJson()).toList()),
             );
@@ -167,7 +178,7 @@ class AppController extends Notifier<AppState> {
         }
       } catch (_) {}
 
-      state = state.copyWith(
+      state = AppState(
         watchlistIds: watchlist,
         reviews: reviewMap,
         pollVotes: votes,
@@ -183,24 +194,25 @@ class AppController extends Notifier<AppState> {
   bool isInWatchlist(int titleId) => state.watchlistIds.contains(titleId);
 
   Future<void> toggleWatchlist(int titleId) async {
+    final uid = _uid;
+    if (uid == null) return;
     final next = {...state.watchlistIds};
     final adding = next.add(titleId);
     if (!adding) next.remove(titleId);
     state = state.copyWith(watchlistIds: next);
     await _preferences.setString(
-        'flickrate.watchlist', jsonEncode(next.toList()));
+        'flickrate.watchlist.$uid', jsonEncode(next.toList()));
 
     try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null && apiBaseUrl.isNotEmpty) {
+      if (apiBaseUrl.isNotEmpty) {
         final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
         if (adding) {
           await dio.post('/api/v1/watchlist',
               data: {'titleId': titleId},
-              options: Options(headers: {'x-firebase-uid': user.uid}));
+              options: Options(headers: {'x-firebase-uid': uid}));
         } else {
           await dio.delete('/api/v1/watchlist/$titleId',
-              options: Options(headers: {'x-firebase-uid': user.uid}));
+              options: Options(headers: {'x-firebase-uid': uid}));
         }
       }
     } catch (_) {}
