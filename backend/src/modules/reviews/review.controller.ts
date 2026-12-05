@@ -53,6 +53,28 @@ export async function getTitleReviews(
   }
 }
 
+export async function getReviewsByUsername(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const rawUsername = (req.params.username || '') as string;
+    const username = rawUsername.toLowerCase().replace('@', '');
+    const user = await User.findOne({ username });
+    if (!user) {
+      res
+        .status(404)
+        .json({ error: { code: 'NOT_FOUND', message: 'User not found.' } });
+      return;
+    }
+    const reviews = await Review.find({ uid: user.uid }).sort({ createdAt: -1 });
+    res.json({ reviews });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function upsertReview(
   req: Request,
   res: Response,
