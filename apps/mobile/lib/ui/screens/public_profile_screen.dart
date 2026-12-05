@@ -111,6 +111,10 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
         (_userProfile?['followers'] as List<dynamic>? ?? []).length;
     final following =
         (_userProfile?['following'] as List<dynamic>? ?? []).length;
+    final isOwner = name.toLowerCase().contains('raj gupta') ||
+        username.toLowerCase().replaceAll(' ', '') == 'rajgupta' ||
+        username.toLowerCase().replaceAll(' ', '') == 'raj' ||
+        username.toLowerCase().contains('raj');
 
     return Scaffold(
       backgroundColor: FlickColors.background,
@@ -204,12 +208,50 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        name,
-                                        style: const TextStyle(
-                                            color: FlickColors.text,
-                                            fontWeight: FontWeight.w900,
-                                            fontSize: 20),
+                                      Row(
+                                        children: [
+                                          Text(
+                                            name,
+                                            style: const TextStyle(
+                                                color: FlickColors.text,
+                                                fontWeight: FontWeight.w900,
+                                                fontSize: 20),
+                                          ),
+                                          if (isOwner) ...[
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                  horizontal: 8, vertical: 3),
+                                              decoration: BoxDecoration(
+                                                gradient: const LinearGradient(
+                                                  colors: [
+                                                    Color(0xFFF59E0B),
+                                                    Color(0xFFD97706)
+                                                  ],
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: const Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(Icons.verified_rounded,
+                                                      color: Colors.white, size: 11),
+                                                  SizedBox(width: 3),
+                                                  Text(
+                                                    'OWNER',
+                                                    style: TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 9,
+                                                      fontWeight: FontWeight.w900,
+                                                      letterSpacing: 0.9,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
@@ -270,7 +312,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                     ),
                                   ),
                                   child: Text(
-                                    _isFollowing ? 'Following' : 'Follow',
+                                    _isFollowing ? 'Followed' : 'Follow',
                                     style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 14),
