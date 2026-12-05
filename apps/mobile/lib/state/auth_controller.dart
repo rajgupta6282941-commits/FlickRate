@@ -66,6 +66,20 @@ class AuthState {
 class AuthController extends Notifier<AuthState> {
   final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
 
+  Future<String?> _safeGet(String key) async {
+    try {
+      return await _prefs.getString(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _safeSet(String key, String value) async {
+    try {
+      await _prefs.setString(key, value);
+    } catch (_) {}
+  }
+
   @override
   AuthState build() {
     try {
@@ -84,7 +98,7 @@ class AuthController extends Notifier<AuthState> {
   Future<void> _loadProfile(User? user) async {
     if (user == null) return;
     try {
-      final raw = await _prefs.getString('flickrate.user_profile.${user.uid}');
+      final raw = await _safeGet('flickrate.user_profile.${user.uid}');
       if (raw != null) {
         final profile =
             UserProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
@@ -110,8 +124,7 @@ class AuthController extends Notifier<AuthState> {
       final user = credential.user;
       UserProfile? profile;
       if (user != null) {
-        final raw =
-            await _prefs.getString('flickrate.user_profile.${user.uid}');
+        final raw = await _safeGet('flickrate.user_profile.${user.uid}');
         if (raw != null) {
           profile =
               UserProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
@@ -156,7 +169,7 @@ class AuthController extends Notifier<AuthState> {
           username: username.trim().replaceAll('@', ''),
           email: email.trim(),
         );
-        await _prefs.setString(
+        await _safeSet(
             'flickrate.user_profile.${user.uid}', jsonEncode(profile.toJson()));
         state =
             AuthState(firebaseUser: user, profile: profile, isLoading: false);
@@ -216,7 +229,7 @@ class AuthController extends Notifier<AuthState> {
         email: user.email ?? '',
         bio: bio.trim(),
       );
-      await _prefs.setString(
+      await _safeSet(
           'flickrate.user_profile.${user.uid}', jsonEncode(updated.toJson()));
       state = state.copyWith(profile: updated, isLoading: false);
       return true;

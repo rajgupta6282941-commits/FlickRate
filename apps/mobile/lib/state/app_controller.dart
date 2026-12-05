@@ -85,6 +85,20 @@ class AppState {
 class AppController extends Notifier<AppState> {
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
 
+  Future<String?> _safeGet(String key) async {
+    try {
+      return await _preferences.getString(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _safeSet(String key, String value) async {
+    try {
+      await _preferences.setString(key, value);
+    } catch (_) {}
+  }
+
   @override
   AppState build() {
     unawaited(_restore());
@@ -102,14 +116,11 @@ class AppController extends Notifier<AppState> {
       }
       final uid = user.uid;
 
-      final watchlistRaw =
-          await _preferences.getString('flickrate.watchlist.$uid');
-      final reviewsRaw = await _preferences.getString('flickrate.reviews.$uid');
-      final votesRaw =
-          await _preferences.getString('flickrate.poll_votes.$uid');
-      final likesRaw = await _preferences.getString('flickrate.likes.$uid');
-      final listsRaw =
-          await _preferences.getString('flickrate.custom_lists.$uid');
+      final watchlistRaw = await _safeGet('flickrate.watchlist.$uid');
+      final reviewsRaw = await _safeGet('flickrate.reviews.$uid');
+      final votesRaw = await _safeGet('flickrate.poll_votes.$uid');
+      final likesRaw = await _safeGet('flickrate.likes.$uid');
+      final listsRaw = await _safeGet('flickrate.custom_lists.$uid');
 
       var watchlist = (jsonDecode(watchlistRaw ?? '[]') as List<dynamic>)
           .map((value) => (value as num).toInt())
@@ -149,7 +160,7 @@ class AppController extends Notifier<AppState> {
                   .toSet();
           if (serverWatchlist.isNotEmpty) {
             watchlist = serverWatchlist;
-            await _preferences.setString(
+            await _safeSet(
                 'flickrate.watchlist.$uid', jsonEncode(watchlist.toList()));
           }
 
@@ -172,7 +183,7 @@ class AppController extends Notifier<AppState> {
                 reviewMap[review.titleId] = review;
               }
             }
-            await _preferences.setString(
+            await _safeSet(
               'flickrate.reviews.$uid',
               jsonEncode(
                   reviewMap.values.map((item) => item.toJson()).toList()),
@@ -188,7 +199,7 @@ class AppController extends Notifier<AppState> {
                 customLists.add(CustomList.fromJson(l));
               }
             }
-            await _preferences.setString(
+            await _safeSet(
               'flickrate.custom_lists.$uid',
               jsonEncode(customLists.map((item) => item.toJson()).toList()),
             );
@@ -247,7 +258,7 @@ class AppController extends Notifier<AppState> {
     );
     final next = [...state.customLists, newList];
     state = state.copyWith(customLists: next);
-    await _preferences.setString(
+    await _safeSet(
       'flickrate.custom_lists.$uid',
       jsonEncode(next.map((item) => item.toJson()).toList()),
     );
@@ -267,7 +278,7 @@ class AppController extends Notifier<AppState> {
     if (uid == null) return;
     final next = state.customLists.where((l) => l.id != id).toList();
     state = state.copyWith(customLists: next);
-    await _preferences.setString(
+    await _safeSet(
       'flickrate.custom_lists.$uid',
       jsonEncode(next.map((item) => item.toJson()).toList()),
     );
@@ -303,7 +314,7 @@ class AppController extends Notifier<AppState> {
       return list;
     }).toList();
     state = state.copyWith(customLists: next);
-    await _preferences.setString(
+    await _safeSet(
       'flickrate.custom_lists.$uid',
       jsonEncode(next.map((item) => item.toJson()).toList()),
     );
@@ -321,7 +332,7 @@ class AppController extends Notifier<AppState> {
   Future<void> saveReview(UserReview review) async {
     final next = {...state.reviews, review.titleId: review};
     state = state.copyWith(reviews: next);
-    await _preferences.setString(
+    await _safeSet(
       'flickrate.reviews',
       jsonEncode(next.values.map((item) => item.toJson()).toList()),
     );
@@ -353,7 +364,7 @@ class AppController extends Notifier<AppState> {
   Future<void> deleteReview(int titleId) async {
     final next = {...state.reviews}..remove(titleId);
     state = state.copyWith(reviews: next);
-    await _preferences.setString(
+    await _safeSet(
       'flickrate.reviews',
       jsonEncode(next.values.map((item) => item.toJson()).toList()),
     );
@@ -372,7 +383,7 @@ class AppController extends Notifier<AppState> {
     final next = {...state.pollVotes};
     if (!next.add(pollId)) next.remove(pollId);
     state = state.copyWith(pollVotes: next);
-    await _preferences.setString(
+    await _safeSet(
         'flickrate.poll_votes', jsonEncode(next.toList()));
   }
 
@@ -380,7 +391,7 @@ class AppController extends Notifier<AppState> {
     final next = {...state.likedCommunityReviews};
     if (!next.add(reviewId)) next.remove(reviewId);
     state = state.copyWith(likedCommunityReviews: next);
-    await _preferences.setString('flickrate.likes', jsonEncode(next.toList()));
+    await _safeSet('flickrate.likes', jsonEncode(next.toList()));
   }
 }
 
