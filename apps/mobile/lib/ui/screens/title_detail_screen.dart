@@ -310,8 +310,10 @@ class _CommunityReviewsSection extends ConsumerWidget {
         return Column(
           children: reviews.map((r) {
             final author = r['author'] as Map<String, dynamic>? ?? {};
-            final name = author['name'] as String? ?? 'Movie Enthusiast';
-            final username = author['username'] as String? ?? 'cinephile';
+            var name = author['name'] as String? ?? 'Movie Enthusiast';
+            var username = author['username'] as String? ?? 'cinephile';
+            if (name == 'Cinephile' || name.isEmpty) name = 'Movie Enthusiast';
+            if (username == 'cinephile' || username.isEmpty) username = 'moviefan';
             final body = r['body'] as String? ?? '';
             final rating = (r['rating'] as num?)?.toDouble() ?? 5.0;
             final verdictCode = r['verdict'] as String? ?? 'goated_fr';

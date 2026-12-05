@@ -26,7 +26,7 @@ export async function getMe(
       user = await User.create({
         uid,
         email,
-        name: 'Cinephile',
+        name: 'Movie Enthusiast',
         username,
       });
     }
