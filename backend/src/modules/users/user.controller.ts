@@ -54,9 +54,9 @@ export async function updateMe(
     const updateData: Record<string, any> = {};
     if (name) updateData.name = name;
     if (username) {
-      const cleanUsername = username.trim().toLowerCase().replace('@', '');
+      const cleanUsername = username.trim().replace('@', '');
       const existing = await User.findOne({
-        username: cleanUsername,
+        username: new RegExp(`^${cleanUsername}$`, 'i'),
         uid: { $ne: uid },
       });
       if (existing) {

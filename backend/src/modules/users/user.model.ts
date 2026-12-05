@@ -22,7 +22,6 @@ const UserSchema = new Schema<IUser>({
     type: String,
     required: true,
     unique: true,
-    lowercase: true,
     index: true,
   },
   bio: { type: String, default: '' },
