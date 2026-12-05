@@ -386,11 +386,51 @@ class _CommunityReviewsSection extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(name,
-                                    style: const TextStyle(
-                                        color: FlickColors.text,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 12)),
+                                Row(
+                                  children: [
+                                    Text(name,
+                                        style: const TextStyle(
+                                            color: FlickColors.text,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 12)),
+                                    if (name.toLowerCase().contains('raj gupta') ||
+                                        username.toLowerCase().replaceAll(' ', '') == 'rajgupta' ||
+                                        username.toLowerCase().replaceAll(' ', '') == 'raj') ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 7, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          gradient: const LinearGradient(
+                                            colors: [
+                                              Color(0xFFF59E0B),
+                                              Color(0xFFD97706)
+                                            ],
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.verified_rounded,
+                                                color: Colors.white, size: 10),
+                                            SizedBox(width: 3),
+                                            Text(
+                                              'OWNER',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 8,
+                                                fontWeight: FontWeight.w900,
+                                                letterSpacing: 0.8,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
                                 Text('@$username',
                                     style: const TextStyle(
                                         color: FlickColors.muted,
