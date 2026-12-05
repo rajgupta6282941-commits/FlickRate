@@ -39,9 +39,13 @@ export async function getTitleReviews(
     const enriched = await Promise.all(
       reviews.map(async (r) => {
         try {
-          const user = await User.findOne({ uid: r.uid }).select('name username avatar').lean();
-          const authorName = user && user.name && user.name !== 'Cinephile' ? user.name : 'Movie Enthusiast';
-          const authorUsername = user && user.username && user.username !== 'cinephile' ? user.username : (r.uid.length > 6 ? r.uid.substring(0, 8) : 'user');
+          const user = await User.findOne({ uid: r.uid }).select('name username avatar email').lean();
+          const authorUsername = user && user.username && user.username !== 'cinephile' 
+            ? user.username 
+            : (user?.email ? user.email.split('@')[0] : `user_${r.uid.substring(0, 6)}`);
+          const authorName = user && user.name && user.name !== 'Cinephile' && user.name !== 'Movie Enthusiast'
+            ? user.name
+            : (user?.username ? `@${user.username}` : `User_${r.uid.substring(0, 6)}`);
           const authorAvatar = user?.avatar || '';
 
           return {
