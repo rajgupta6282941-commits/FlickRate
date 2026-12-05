@@ -339,8 +339,11 @@ class AppController extends Notifier<AppState> {
               'body': review.body,
               'containsSpoilers': review.containsSpoilers,
               'createdAt': review.createdAt.toIso8601String(),
-              'name': authState.profile?.name ?? user.displayName ?? 'Film Fanatic',
-              'username': authState.profile?.username ?? user.email?.split('@').first ?? 'cinephile',
+              'name':
+                  authState.profile?.name ?? user.displayName ?? 'Film Fanatic',
+              'username': authState.profile?.username ??
+                  user.email?.split('@').first ??
+                  'cinephile',
             },
             options: Options(headers: {'x-firebase-uid': user.uid}));
       }

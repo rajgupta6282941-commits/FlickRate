@@ -310,7 +310,7 @@ class _CommunityReviewsSection extends ConsumerWidget {
         return Column(
           children: reviews.map((r) {
             final author = r['author'] as Map<String, dynamic>? ?? {};
-            final name = author['name'] as String? ?? 'Cinephile';
+            final name = author['name'] as String? ?? 'Movie Enthusiast';
             final username = author['username'] as String? ?? 'cinephile';
             final body = r['body'] as String? ?? '';
             final rating = (r['rating'] as num?)?.toDouble() ?? 5.0;
@@ -329,7 +329,8 @@ class _CommunityReviewsSection extends ConsumerWidget {
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => PublicProfileScreen(username: username),
+                            builder: (_) =>
+                                PublicProfileScreen(username: username),
                           ),
                         );
                       },
@@ -340,7 +341,8 @@ class _CommunityReviewsSection extends ConsumerWidget {
                             height: 32,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: FlickColors.lavender.withValues(alpha: 0.2),
+                              color:
+                                  FlickColors.lavender.withValues(alpha: 0.2),
                             ),
                             child: Center(
                               child: Text(
@@ -364,7 +366,8 @@ class _CommunityReviewsSection extends ConsumerWidget {
                                         fontSize: 12)),
                                 Text('@$username',
                                     style: const TextStyle(
-                                        color: FlickColors.muted, fontSize: 10)),
+                                        color: FlickColors.muted,
+                                        fontSize: 10)),
                               ],
                             ),
                           ),

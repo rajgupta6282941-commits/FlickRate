@@ -41,7 +41,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
     try {
       final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
       final cleanUsername = widget.username.replaceAll('@', '').trim();
-      
+
       final userRes = await dio.get('/api/v1/users/$cleanUsername');
       final userData = userRes.data['user'] as Map<String, dynamic>?;
 
@@ -104,10 +104,13 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
   Widget build(BuildContext context) {
     final name = _userProfile?['name'] as String? ?? widget.username;
     final username = _userProfile?['username'] as String? ?? widget.username;
-    final bio = _userProfile?['bio'] as String? ?? 'Cinephile exploring cinema on FlickRate.';
+    final bio = _userProfile?['bio'] as String? ??
+        'Cinephile exploring cinema on FlickRate.';
     final avatar = _userProfile?['avatar'] as String?;
-    final followers = (_userProfile?['followers'] as List<dynamic>? ?? []).length;
-    final following = (_userProfile?['following'] as List<dynamic>? ?? []).length;
+    final followers =
+        (_userProfile?['followers'] as List<dynamic>? ?? []).length;
+    final following =
+        (_userProfile?['following'] as List<dynamic>? ?? []).length;
 
     return Scaffold(
       backgroundColor: FlickColors.background,
@@ -116,11 +119,14 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
         elevation: 0,
         title: Text('@$username',
             style: const TextStyle(
-                color: FlickColors.text, fontWeight: FontWeight.bold, fontSize: 16)),
+                color: FlickColors.text,
+                fontWeight: FontWeight.bold,
+                fontSize: 16)),
         iconTheme: const IconThemeData(color: FlickColors.text),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: FlickColors.lavender))
+          ? const Center(
+              child: CircularProgressIndicator(color: FlickColors.lavender))
           : _errorMessage != null
               ? Center(
                   child: Padding(
@@ -128,16 +134,20 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 48),
+                        const Icon(Icons.error_outline_rounded,
+                            color: Colors.redAccent, size: 48),
                         const SizedBox(height: 16),
                         Text(_errorMessage!,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: FlickColors.muted, fontSize: 14)),
+                            style: const TextStyle(
+                                color: FlickColors.muted, fontSize: 14)),
                         const SizedBox(height: 16),
                         ElevatedButton(
                           onPressed: _fetchUserData,
-                          style: ElevatedButton.styleFrom(backgroundColor: FlickColors.lavender),
-                          child: const Text('Retry', style: TextStyle(color: Colors.black)),
+                          style: ElevatedButton.styleFrom(
+                              backgroundColor: FlickColors.lavender),
+                          child: const Text('Retry',
+                              style: TextStyle(color: Colors.black)),
                         ),
                       ],
                     ),
@@ -162,7 +172,10 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     gradient: const LinearGradient(
-                                      colors: [FlickColors.lavender, FlickColors.lavenderBright],
+                                      colors: [
+                                        FlickColors.lavender,
+                                        FlickColors.lavenderBright
+                                      ],
                                     ),
                                     image: avatar != null && avatar.isNotEmpty
                                         ? DecorationImage(
@@ -174,7 +187,9 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                   child: avatar == null || avatar.isEmpty
                                       ? Center(
                                           child: Text(
-                                            name.isNotEmpty ? name[0].toUpperCase() : 'C',
+                                            name.isNotEmpty
+                                                ? name[0].toUpperCase()
+                                                : 'C',
                                             style: const TextStyle(
                                                 color: Colors.black,
                                                 fontWeight: FontWeight.w900,
@@ -186,7 +201,8 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                 const SizedBox(width: 18),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         name,
@@ -215,7 +231,9 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                 child: Text(
                                   bio,
                                   style: const TextStyle(
-                                      color: FlickColors.muted, fontSize: 13, height: 1.4),
+                                      color: FlickColors.muted,
+                                      fontSize: 13,
+                                      height: 1.4),
                                 ),
                               ),
                               const SizedBox(height: 16),
@@ -223,7 +241,9 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceAround,
                               children: [
-                                _StatItem(label: 'Reviews', count: _userReviews.length),
+                                _StatItem(
+                                    label: 'Reviews',
+                                    count: _userReviews.length),
                                 _StatItem(label: 'Followers', count: followers),
                                 _StatItem(label: 'Following', count: following),
                               ],
@@ -233,21 +253,27 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                               SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton(
-                                  onPressed: _isActionLoading ? null : _toggleFollow,
+                                  onPressed:
+                                      _isActionLoading ? null : _toggleFollow,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: _isFollowing
-                                        .toString() == 'true' // false condition style
+                                    backgroundColor: _isFollowing.toString() ==
+                                            'true' // false condition style
                                         ? Colors.white12
                                         : FlickColors.lavender,
-                                    foregroundColor: _isFollowing ? FlickColors.text : Colors.black,
-                                    padding: const EdgeInsets.symmetric(vertical: 12),
+                                    foregroundColor: _isFollowing
+                                        ? FlickColors.text
+                                        : Colors.black,
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 12),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
                                   child: Text(
                                     _isFollowing ? 'Following' : 'Follow',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14),
                                   ),
                                 ),
                               ),
@@ -269,14 +295,17 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                           child: Center(
                             child: Text(
                               'No reviews posted yet.',
-                              style: TextStyle(color: FlickColors.muted, fontSize: 13),
+                              style: TextStyle(
+                                  color: FlickColors.muted, fontSize: 13),
                             ),
                           ),
                         )
                       else
                         ..._userReviews.map((r) {
-                          final verdictCode = r['verdict'] as String? ?? 'goated_fr';
-                          final rating = (r['rating'] as num?)?.toDouble() ?? 5.0;
+                          final verdictCode =
+                              r['verdict'] as String? ?? 'goated_fr';
+                          final rating =
+                              (r['rating'] as num?)?.toDouble() ?? 5.0;
                           final body = r['body'] as String? ?? '';
                           final vEnum = ReviewVerdictCopy.fromCode(verdictCode);
 
@@ -292,7 +321,8 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                     children: [
                                       VerdictBadge(verdict: vEnum),
                                       const Spacer(),
-                                      const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
+                                      const Icon(Icons.star_rounded,
+                                          color: Colors.amber, size: 16),
                                       const SizedBox(width: 4),
                                       Text(
                                         rating.toStringAsFixed(1),
@@ -308,7 +338,9 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                     Text(
                                       body,
                                       style: const TextStyle(
-                                          color: FlickColors.muted, fontSize: 13, height: 1.4),
+                                          color: FlickColors.muted,
+                                          fontSize: 13,
+                                          height: 1.4),
                                     ),
                                   ],
                                 ],
@@ -336,7 +368,9 @@ class _StatItem extends StatelessWidget {
         Text(
           count.toString(),
           style: const TextStyle(
-              color: FlickColors.text, fontWeight: FontWeight.w900, fontSize: 18),
+              color: FlickColors.text,
+              fontWeight: FontWeight.w900,
+              fontSize: 18),
         ),
         const SizedBox(height: 2),
         Text(

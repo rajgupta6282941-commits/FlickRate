@@ -38,12 +38,31 @@ export async function getTitleReviews(
     const reviews = await Review.find({ titleId }).sort({ createdAt: -1 });
     const enriched = await Promise.all(
       reviews.map(async (r) => {
-        const user = await User.findOne({ uid: r.uid }).select('name username avatar');
+        let user = await User.findOne({ uid: r.uid }).select('name username avatar email');
+        if (!user || user.name === 'Cinephile' || !user.name) {
+          const fallbackName = user?.email ? user.email.split('@')[0] : 'Movie Enthusiast';
+          const fallbackUsername = user?.username && user.username !== 'cinephile' 
+            ? user.username 
+            : (user?.email ? user.email.split('@')[0] : `user_${r.uid.substring(0, 6)}`);
+          
+          user = await User.findOneAndUpdate(
+            { uid: r.uid },
+            {
+              $set: {
+                name: fallbackName,
+                username: fallbackUsername,
+              },
+            },
+            { upsert: true, new: true, setDefaultsOnInsert: true },
+          );
+        }
         return {
           ...r.toObject(),
-          author: user
-            ? { name: user.name, username: user.username, avatar: user.avatar }
-            : { name: 'Cinephile', username: 'cinephile' },
+          author: {
+            name: user?.name || 'Movie Enthusiast',
+            username: user?.username || 'user',
+            avatar: user?.avatar || '',
+          },
         };
       }),
     );

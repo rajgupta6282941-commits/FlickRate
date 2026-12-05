@@ -104,8 +104,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
     final state = ref.watch(appControllerProvider);
     final authState = ref.watch(authControllerProvider);
     final profile = authState.profile;
-    final displayName =
-        profile?.name ?? authState.firebaseUser?.displayName ?? 'Cinephile';
+    final displayName = profile?.name ??
+        authState.firebaseUser?.displayName ??
+        'Movie Enthusiast';
     final username = profile?.username ??
         (authState.firebaseUser?.email?.split('@').first ?? 'your_flickrate');
     final bio = profile?.bio ?? 'Collecting stories, not just ratings.';

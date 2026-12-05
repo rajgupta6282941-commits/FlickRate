@@ -25,7 +25,7 @@ class UserProfile {
       };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
-        name: json['name'] as String? ?? 'Cinephile',
+        name: json['name'] as String? ?? 'Movie Enthusiast',
         username: json['username'] as String? ?? 'cinephile',
         email: json['email'] as String? ?? '',
         bio: json['bio'] as String? ?? '',
@@ -91,7 +91,7 @@ class AuthController extends Notifier<AuthState> {
         state = state.copyWith(profile: profile);
       } else {
         final profile = UserProfile(
-          name: user.displayName ?? 'Cinephile',
+          name: user.displayName ?? 'Movie Enthusiast',
           username: user.email?.split('@').first ?? 'cinephile',
           email: user.email ?? '',
         );
@@ -117,7 +117,7 @@ class AuthController extends Notifier<AuthState> {
               UserProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
         } else {
           profile = UserProfile(
-            name: user.displayName ?? 'Cinephile',
+            name: user.displayName ?? 'Movie Enthusiast',
             username: user.email?.split('@').first ?? 'cinephile',
             email: user.email ?? '',
           );
