@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +7,7 @@ import '../../state/app_controller.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/verdict_card.dart';
+import '../widgets/flick_image.dart';
 
 class ReviewComposer extends ConsumerStatefulWidget {
   const ReviewComposer({required this.movie, this.existing, super.key});
@@ -95,13 +95,7 @@ class _ReviewComposerState extends ConsumerState<ReviewComposer> {
               child: SizedBox(
                 width: 44,
                 height: 64,
-                child: widget.movie.posterUrl.isEmpty
-                    ? const ColoredBox(
-                        color: FlickColors.surface2,
-                        child:
-                            Icon(Icons.movie_rounded, color: FlickColors.muted))
-                    : CachedNetworkImage(
-                        imageUrl: widget.movie.posterUrl, fit: BoxFit.cover),
+                child: FlickImage(imageUrl: widget.movie.posterUrl),
               ),
             ),
             const SizedBox(width: 14),

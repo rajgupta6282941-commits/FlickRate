@@ -1,0 +1,87 @@
+import { Request, Response, NextFunction } from 'express';
+import { Review } from './review.model.js';
+
+export async function getMyReviews(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const uid = (req.headers['x-firebase-uid'] || req.query.uid) as string;
+    if (!uid) {
+      res.status(401).json({
+        error: { code: 'UNAUTHORIZED', message: 'Authentication required.' },
+      });
+      return;
+    }
+    const reviews = await Review.find({ uid }).sort({ createdAt: -1 });
+    res.json({ reviews });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function upsertReview(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const uid = (req.headers['x-firebase-uid'] || req.body.uid) as string;
+    if (!uid) {
+      res.status(401).json({
+        error: { code: 'UNAUTHORIZED', message: 'Authentication required.' },
+      });
+      return;
+    }
+    const { titleId, verdict, rating, body, containsSpoilers, createdAt } =
+      req.body;
+    if (!titleId || !verdict || rating === undefined) {
+      res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'titleId, verdict, and rating are required.',
+        },
+      });
+      return;
+    }
+
+    const review = await Review.findOneAndUpdate(
+      { uid, titleId: Number(titleId) },
+      {
+        $set: {
+          verdict,
+          rating: Number(rating),
+          body: body || '',
+          containsSpoilers: Boolean(containsSpoilers),
+          createdAt: createdAt ? new Date(createdAt) : new Date(),
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+    res.json({ review });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteReview(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const uid = req.headers['x-firebase-uid'] as string;
+    const titleId = Number(req.params.titleId);
+    if (!uid) {
+      res.status(401).json({
+        error: { code: 'UNAUTHORIZED', message: 'Authentication required.' },
+      });
+      return;
+    }
+    await Review.findOneAndDelete({ uid, titleId });
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+}

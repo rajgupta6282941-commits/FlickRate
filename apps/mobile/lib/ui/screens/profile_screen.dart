@@ -1,15 +1,6 @@
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../data/sample_titles.dart';
-import '../../models/movie_title.dart';
-import '../../models/review.dart';
-import '../../state/app_controller.dart';
-import '../../state/auth_controller.dart';
-import '../theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/verdict_badge.dart';
+import '../widgets/flick_image.dart';
 import 'edit_profile_screen.dart';
 import 'title_detail_screen.dart';
 
@@ -459,14 +450,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                 child: SizedBox(
                                   width: 50,
                                   height: 75,
-                                  child: movie.posterUrl.isEmpty
-                                      ? const ColoredBox(
-                                          color: FlickColors.surface2,
-                                          child: Icon(Icons.movie_rounded,
-                                              color: FlickColors.muted))
-                                      : CachedNetworkImage(
-                                          imageUrl: movie.posterUrl,
-                                          fit: BoxFit.cover),
+                                  child: FlickImage(imageUrl: movie.posterUrl),
                                 ),
                               ),
                               const SizedBox(width: 14),

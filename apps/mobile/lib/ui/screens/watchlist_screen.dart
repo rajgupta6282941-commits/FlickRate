@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +6,7 @@ import '../../models/movie_title.dart';
 import '../../state/app_controller.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
+import '../widgets/flick_image.dart';
 import 'title_detail_screen.dart';
 
 class WatchlistScreen extends ConsumerWidget {
@@ -132,22 +132,13 @@ class _WatchlistTile extends ConsumerWidget {
       radius: 18,
       child: Row(children: [
         ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-                width: 67,
-                height: 96,
-                child: movie.posterUrl.isEmpty
-                    ? const ColoredBox(
-                        color: FlickColors.surface2,
-                        child:
-                            Icon(Icons.movie_rounded, color: FlickColors.muted))
-                    : CachedNetworkImage(
-                        imageUrl: movie.posterUrl,
-                        fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) => const ColoredBox(
-                            color: FlickColors.surface2,
-                            child: Icon(Icons.movie_rounded,
-                                color: FlickColors.muted))))),
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: 67,
+            height: 96,
+            child: FlickImage(imageUrl: movie.posterUrl),
+          ),
+        ),
         const SizedBox(width: 13),
         Expanded(
             child:

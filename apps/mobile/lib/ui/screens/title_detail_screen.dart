@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +7,7 @@ import '../../state/app_controller.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/verdict_badge.dart';
+import '../widgets/flick_image.dart';
 import 'review_composer.dart';
 
 class TitleDetailScreen extends ConsumerWidget {
@@ -57,10 +57,7 @@ class TitleDetailScreen extends ConsumerWidget {
             flexibleSpace: FlexibleSpaceBar(
               background: Stack(fit: StackFit.expand, children: [
                 if (movie.backdropUrl.isNotEmpty)
-                  CachedNetworkImage(
-                      imageUrl: movie.backdropUrl,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => _DetailBackdrop())
+                  FlickImage(imageUrl: movie.backdropUrl)
                 else
                   _DetailBackdrop(),
                 const DecoratedBox(

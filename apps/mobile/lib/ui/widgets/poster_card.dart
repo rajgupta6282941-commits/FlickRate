@@ -1,8 +1,8 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/movie_title.dart';
 import '../theme.dart';
+import 'flick_image.dart';
 
 class PosterCard extends StatelessWidget {
   const PosterCard(
@@ -25,17 +25,7 @@ class PosterCard extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(17),
                   child: SizedBox.expand(
-                    child: movie.posterUrl.isEmpty
-                        ? const _PosterFallback()
-                        : CachedNetworkImage(
-                            imageUrl: movie.posterUrl,
-                            fit: BoxFit.cover,
-                            fadeInDuration: const Duration(milliseconds: 220),
-                            placeholder: (context, url) =>
-                                const _PosterFallback(isLoading: true),
-                            errorWidget: (context, url, error) =>
-                                const _PosterFallback(),
-                          ),
+                    child: FlickImage(imageUrl: movie.posterUrl),
                   ),
                 ),
                 Positioned(

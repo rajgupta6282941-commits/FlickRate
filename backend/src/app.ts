@@ -8,6 +8,8 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import catalogRoutes from './routes/catalog.routes.js';
 import userRoutes from './modules/users/user.routes.js';
+import reviewRoutes from './modules/reviews/review.routes.js';
+import watchlistRoutes from './modules/watchlist/watchlist.routes.js';
 import { TmdbRequestError, TmdbUnavailableError } from './services/tmdb.service.js';
 
 export const app = express();
@@ -75,6 +77,10 @@ app.use('/api/catalog', catalogRoutes);
 app.use('/api/v1/catalog', catalogRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/v1/users', userRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/v1/reviews', reviewRoutes);
+app.use('/api/watchlist', watchlistRoutes);
+app.use('/api/v1/watchlist', watchlistRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'The requested endpoint does not exist.' } });

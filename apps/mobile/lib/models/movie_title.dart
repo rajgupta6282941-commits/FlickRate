@@ -32,9 +32,19 @@ class MovieTitle {
   String get mediaLabel => mediaType == 'tv' ? 'SERIES' : 'MOVIE';
 
   static String _imageUrl(String? path, {required String size}) {
-    if (path == null || path.isEmpty) return '';
-    if (path.startsWith('http')) return path;
-    return 'https://image.tmdb.org/t/p/$size$path';
+    if (path == null) return '';
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('//')) {
+      return 'https:$trimmed';
+    }
+    if (trimmed.startsWith('/')) {
+      return 'https://image.tmdb.org/t/p/$size$trimmed';
+    }
+    return 'https://image.tmdb.org/t/p/$size/$trimmed';
   }
 
   factory MovieTitle.fromTmdb(Map<String, dynamic> json) {
@@ -82,9 +92,14 @@ class MovieTitle {
         (json['type'] as String?) ?? (json['media_type'] as String?) ?? 'movie';
     final rawYear = json['year']?.toString() ?? '';
     final year = int.tryParse(rawYear) ?? 0;
-    final poster = (json['poster'] as String?) ?? (json['image'] as String?);
-    final backdrop = json['backdrop'] as String?;
-    final rating = double.tryParse(json['rating']?.toString() ?? '') ?? 0.0;
+    final poster = (json['poster'] as String?) ??
+        (json['image'] as String?) ??
+        (json['poster_path'] as String?);
+    final backdrop =
+        (json['backdrop'] as String?) ?? (json['backdrop_path'] as String?);
+    final rating = double.tryParse(json['rating']?.toString() ?? '') ??
+        (json['vote_average'] as num?)?.toDouble() ??
+        0.0;
 
     return MovieTitle(
       id: int.tryParse(json['id']?.toString() ?? '') ?? 0,

@@ -1,15 +1,6 @@
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../data/sample_titles.dart';
-import '../../data/catalog_repository.dart';
-import '../../models/movie_title.dart';
-import '../../state/app_controller.dart';
-import '../theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/poster_card.dart';
+import '../widgets/flick_image.dart';
 import 'title_detail_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -329,11 +320,7 @@ class _FeaturedCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(28),
             child: Stack(fit: StackFit.expand, children: [
               if (movie.backdropUrl.isNotEmpty)
-                CachedNetworkImage(
-                    imageUrl: movie.backdropUrl,
-                    fit: BoxFit.cover,
-                    errorWidget: (_, __, ___) =>
-                        _BackdropFallback(movie: movie))
+                FlickImage(imageUrl: movie.backdropUrl)
               else
                 _BackdropFallback(movie: movie),
               const DecoratedBox(

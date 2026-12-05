@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -96,7 +98,7 @@ class AppController extends Notifier<AppState> {
       final likesRaw = await _preferences.getString('flickrate.likes');
       final listsRaw = await _preferences.getString('flickrate.custom_lists');
 
-      final watchlist = (jsonDecode(watchlistRaw ?? '[]') as List<dynamic>)
+      var watchlist = (jsonDecode(watchlistRaw ?? '[]') as List<dynamic>)
           .map((value) => (value as num).toInt())
           .toSet();
       final reviewMap = <int, UserReview>{};
@@ -116,6 +118,55 @@ class AppController extends Notifier<AppState> {
           .map((value) => CustomList.fromJson(value as Map<String, dynamic>))
           .toList();
 
+      try {
+        final user = FirebaseAuth.instance.currentUser;
+        if (user != null && apiBaseUrl.isNotEmpty) {
+          final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+          final responses = await Future.wait([
+            dio.get<Map<String, dynamic>>('/api/v1/watchlist/me',
+                options: Options(headers: {'x-firebase-uid': user.uid})),
+            dio.get<Map<String, dynamic>>('/api/v1/reviews/me',
+                options: Options(headers: {'x-firebase-uid': user.uid})),
+          ]);
+
+          final serverWatchlist =
+              (responses[0].data?['watchlistIds'] as List<dynamic>? ?? [])
+                  .map((v) => (v as num).toInt())
+                  .toSet();
+          if (serverWatchlist.isNotEmpty) {
+            watchlist = serverWatchlist;
+            await _preferences.setString(
+                'flickrate.watchlist', jsonEncode(watchlist.toList()));
+          }
+
+          final serverReviews =
+              responses[1].data?['reviews'] as List<dynamic>? ?? [];
+          if (serverReviews.isNotEmpty) {
+            reviewMap.clear();
+            for (final r in serverReviews) {
+              if (r is Map<String, dynamic>) {
+                final review = UserReview(
+                  titleId: (r['titleId'] as num).toInt(),
+                  verdict: ReviewVerdict.fromCode(r['verdict'] as String?),
+                  rating: (r['rating'] as num?)?.toDouble() ?? 4.0,
+                  body: r['body'] as String? ?? '',
+                  createdAt: r['createdAt'] != null
+                      ? DateTime.parse(r['createdAt'] as String)
+                      : DateTime.now(),
+                  containsSpoilers: r['containsSpoilers'] as bool? ?? false,
+                );
+                reviewMap[review.titleId] = review;
+              }
+            }
+            await _preferences.setString(
+              'flickrate.reviews',
+              jsonEncode(
+                  reviewMap.values.map((item) => item.toJson()).toList()),
+            );
+          }
+        }
+      } catch (_) {}
+
       state = state.copyWith(
         watchlistIds: watchlist,
         reviews: reviewMap,
@@ -133,10 +184,26 @@ class AppController extends Notifier<AppState> {
 
   Future<void> toggleWatchlist(int titleId) async {
     final next = {...state.watchlistIds};
-    if (!next.add(titleId)) next.remove(titleId);
+    final adding = next.add(titleId);
+    if (!adding) next.remove(titleId);
     state = state.copyWith(watchlistIds: next);
     await _preferences.setString(
         'flickrate.watchlist', jsonEncode(next.toList()));
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null && apiBaseUrl.isNotEmpty) {
+        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+        if (adding) {
+          await dio.post('/api/v1/watchlist',
+              data: {'titleId': titleId},
+              options: Options(headers: {'x-firebase-uid': user.uid}));
+        } else {
+          await dio.delete('/api/v1/watchlist/$titleId',
+              options: Options(headers: {'x-firebase-uid': user.uid}));
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> createCustomList(String title, String description) async {
@@ -194,6 +261,23 @@ class AppController extends Notifier<AppState> {
       'flickrate.reviews',
       jsonEncode(next.values.map((item) => item.toJson()).toList()),
     );
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null && apiBaseUrl.isNotEmpty) {
+        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+        await dio.post('/api/v1/reviews',
+            data: {
+              'titleId': review.titleId,
+              'verdict': review.verdict.code,
+              'rating': review.rating,
+              'body': review.body,
+              'containsSpoilers': review.containsSpoilers,
+              'createdAt': review.createdAt.toIso8601String(),
+            },
+            options: Options(headers: {'x-firebase-uid': user.uid}));
+      }
+    } catch (_) {}
   }
 
   Future<void> deleteReview(int titleId) async {
@@ -203,6 +287,15 @@ class AppController extends Notifier<AppState> {
       'flickrate.reviews',
       jsonEncode(next.values.map((item) => item.toJson()).toList()),
     );
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null && apiBaseUrl.isNotEmpty) {
+        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+        await dio.delete('/api/v1/reviews/$titleId',
+            options: Options(headers: {'x-firebase-uid': user.uid}));
+      }
+    } catch (_) {}
   }
 
   Future<void> togglePollVote(int pollId) async {
