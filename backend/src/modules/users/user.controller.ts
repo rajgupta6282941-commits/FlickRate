@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { User } from './user.model.js';
+import { Review } from '../reviews/review.model.js';
 
 export async function getMe(
   req: Request,
@@ -85,6 +86,14 @@ export async function updateMe(
         .json({ error: { code: 'NOT_FOUND', message: 'User not found.' } });
       return;
     }
+
+    const reviewUpdate: Record<string, any> = {};
+    if (updateData.name) reviewUpdate.name = updateData.name;
+    if (updateData.username) reviewUpdate.username = updateData.username;
+    if (Object.keys(reviewUpdate).length > 0) {
+      await Review.updateMany({ uid }, { $set: reviewUpdate });
+    }
+
     res.json({ user });
   } catch (err) {
     next(err);
