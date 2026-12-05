@@ -390,8 +390,6 @@ class _CommunityReviewsSection extends ConsumerWidget {
     );
   }
 }
-  }
-}
 
 class _DetailBackdrop extends StatelessWidget {
   @override
