@@ -146,6 +146,22 @@ export async function upsertReview(
     }
 
     const cleanUsername = username ? username.toLowerCase().replace('@', '') : undefined;
+    if (cleanUsername) {
+      const existingWithUsername = await User.findOne({
+        username: cleanUsername,
+        uid: { $ne: uid },
+      });
+      if (existingWithUsername) {
+        res.status(400).json({
+          error: {
+            code: 'USERNAME_TAKEN',
+            message: 'Username is already taken by another user.',
+          },
+        });
+        return;
+      }
+    }
+
     const existingUser = await User.findOne({ uid });
     let resolvedName = name;
     let resolvedUsername = cleanUsername;

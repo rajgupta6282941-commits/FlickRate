@@ -220,8 +220,10 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                           if (isOwner) ...[
                                             const SizedBox(width: 8),
                                             Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                  horizontal: 8, vertical: 3),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 3),
                                               decoration: BoxDecoration(
                                                 gradient: const LinearGradient(
                                                   colors: [
@@ -236,14 +238,16 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   Icon(Icons.verified_rounded,
-                                                      color: Colors.white, size: 11),
+                                                      color: Colors.white,
+                                                      size: 11),
                                                   SizedBox(width: 3),
                                                   Text(
                                                     'OWNER',
                                                     style: TextStyle(
                                                       color: Colors.white,
                                                       fontSize: 9,
-                                                      fontWeight: FontWeight.w900,
+                                                      fontWeight:
+                                                          FontWeight.w900,
                                                       letterSpacing: 0.9,
                                                     ),
                                                   ),

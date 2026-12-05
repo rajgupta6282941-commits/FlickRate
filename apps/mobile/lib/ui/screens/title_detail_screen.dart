@@ -393,9 +393,17 @@ class _CommunityReviewsSection extends ConsumerWidget {
                                             color: FlickColors.text,
                                             fontWeight: FontWeight.w800,
                                             fontSize: 12)),
-                                    if (name.toLowerCase().contains('raj gupta') ||
-                                        username.toLowerCase().replaceAll(' ', '') == 'rajgupta' ||
-                                        username.toLowerCase().replaceAll(' ', '') == 'raj') ...[
+                                    if (name
+                                            .toLowerCase()
+                                            .contains('raj gupta') ||
+                                        username
+                                                .toLowerCase()
+                                                .replaceAll(' ', '') ==
+                                            'rajgupta' ||
+                                        username
+                                                .toLowerCase()
+                                                .replaceAll(' ', '') ==
+                                            'raj') ...[
                                       const SizedBox(width: 6),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
