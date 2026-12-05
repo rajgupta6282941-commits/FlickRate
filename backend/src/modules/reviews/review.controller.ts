@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { Review } from './review.model.js';
+import { User } from '../users/user.model.js';
 
 export async function getMyReviews(
   req: Request,
@@ -16,6 +17,37 @@ export async function getMyReviews(
     }
     const reviews = await Review.find({ uid }).sort({ createdAt: -1 });
     res.json({ reviews });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getTitleReviews(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const titleId = Number(req.params.titleId);
+    if (!titleId) {
+      res.status(400).json({
+        error: { code: 'VALIDATION_ERROR', message: 'titleId is required.' },
+      });
+      return;
+    }
+    const reviews = await Review.find({ titleId }).sort({ createdAt: -1 });
+    const enriched = await Promise.all(
+      reviews.map(async (r) => {
+        const user = await User.findOne({ uid: r.uid }).select('name username avatar');
+        return {
+          ...r.toObject(),
+          author: user
+            ? { name: user.name, username: user.username, avatar: user.avatar }
+            : { name: 'Cinephile', username: 'cinephile' },
+        };
+      }),
+    );
+    res.json({ reviews: enriched });
   } catch (err) {
     next(err);
   }

@@ -94,6 +94,19 @@ class CatalogRepository {
     }
   }
 
+  Future<List<Map<String, dynamic>>> getTitleCommunityReviews(
+      int titleId) async {
+    if (apiBaseUrl.isEmpty) return [];
+    try {
+      final response = await _dio
+          .get<Map<String, dynamic>>('/api/v1/reviews/title/$titleId');
+      final list = response.data?['reviews'] as List<dynamic>? ?? [];
+      return list.whereType<Map<String, dynamic>>().toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
   Future<Map<String, List<MovieTitle>>> getHomeRails() async {
     if (apiBaseUrl.isEmpty) return {};
     try {

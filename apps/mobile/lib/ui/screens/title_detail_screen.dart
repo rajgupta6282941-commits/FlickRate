@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/catalog_repository.dart';
 import '../../models/movie_title.dart';
 import '../../models/review.dart';
 import '../../state/app_controller.dart';
@@ -253,26 +254,142 @@ class TitleDetailScreen extends ConsumerWidget {
                           ])),
                 const SizedBox(height: 24),
                 const SectionHeading('The FlickRate community',
-                    subtitle:
-                        'Community insights appear when social sync is connected'),
-                GlassPanel(
-                    padding: const EdgeInsets.all(17),
-                    child: const Row(children: [
-                      Icon(Icons.groups_2_rounded,
-                          color: FlickColors.lavenderBright, size: 23),
-                      SizedBox(width: 12),
-                      Expanded(
-                          child: Text(
-                              'Your review is currently saved privately on this device. Connect the community backend to publish reviews, see other people’s verdicts and unlock title-level analytics.',
-                              style: TextStyle(
-                                  color: FlickColors.muted,
-                                  fontSize: 11,
-                                  height: 1.55)))
-                    ])),
+                    subtitle: 'Real-time reviews and verdicts from other users'),
+                const SizedBox(height: 12),
+                _CommunityReviewsSection(movieId: movie.id),
               ])),
         ]),
       ]),
     );
+  }
+}
+
+class _CommunityReviewsSection extends ConsumerWidget {
+  const _CommunityReviewsSection({required this.movieId});
+  final int movieId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: CatalogRepository().getTitleCommunityReviews(movieId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: FlickColors.lavender),
+              ),
+            ),
+          );
+        }
+        final reviews = snapshot.data ?? [];
+        if (reviews.isEmpty) {
+          return GlassPanel(
+            padding: const EdgeInsets.all(17),
+            child: Row(children: const [
+              Icon(Icons.groups_2_rounded,
+                  color: FlickColors.lavenderBright, size: 23),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'No community verdicts yet for this title. Be the first to drop your take!',
+                  style: TextStyle(
+                      color: FlickColors.muted, fontSize: 11, height: 1.55),
+                ),
+              ),
+            ]),
+          );
+        }
+
+        return Column(
+          children: reviews.map((r) {
+            final author = r['author'] as Map<String, dynamic>? ?? {};
+            final name = author['name'] as String? ?? 'Cinephile';
+            final username = author['username'] as String? ?? 'cinephile';
+            final body = r['body'] as String? ?? '';
+            final rating = (r['rating'] as num?)?.toDouble() ?? 5.0;
+            final verdictCode = r['verdict'] as String? ?? 'goated_fr';
+            final vEnum = ReviewVerdictCopy.fromCode(verdictCode);
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: GlassPanel(
+                padding: const EdgeInsets.all(14),
+                radius: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: FlickColors.lavender.withValues(alpha: 0.2),
+                          ),
+                          child: Center(
+                            child: Text(
+                              name.isNotEmpty ? name[0].toUpperCase() : 'C',
+                              style: const TextStyle(
+                                  color: FlickColors.text,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(name,
+                                  style: const TextStyle(
+                                      color: FlickColors.text,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 12)),
+                              Text('@$username',
+                                  style: const TextStyle(
+                                      color: FlickColors.muted, fontSize: 10)),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text('${rating.toStringAsFixed(1)} / 5',
+                                style: const TextStyle(
+                                    color: FlickColors.gold,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13)),
+                            const SizedBox(height: 3),
+                            VerdictBadge(verdict: vEnum, compact: true),
+                          ],
+                        ),
+                      ],
+                    ),
+                    if (body.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(body,
+                          style: const TextStyle(
+                              color: FlickColors.text,
+                              fontSize: 11,
+                              height: 1.45)),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+}
   }
 }
 
