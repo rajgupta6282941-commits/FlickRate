@@ -62,7 +62,7 @@ class WatchlistScreen extends ConsumerWidget {
                                           fontSize: 12)),
                                   SizedBox(height: 3),
                                   Text(
-                                      'Every title you save stays on this device.',
+                                      'Every title you save syncs with MongoDB Atlas.',
                                       style: TextStyle(
                                           color: FlickColors.muted,
                                           fontSize: 10))

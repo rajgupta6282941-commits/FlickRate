@@ -554,7 +554,7 @@ class _YourReviewsCard extends StatelessWidget {
                 Text(
                     count == 0
                         ? 'Rate something you watched. Start your taste timeline.'
-                        : '$count reviews saved on this device.',
+                        : '$count reviews synced with MongoDB Atlas.',
                     style:
                         const TextStyle(fontSize: 11, color: FlickColors.muted))
               ])),
