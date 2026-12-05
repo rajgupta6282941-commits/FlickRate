@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/catalog_repository.dart';
 
 class UserProfile {
   const UserProfile({
@@ -223,16 +226,51 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       await user.updateDisplayName(name);
+      final cleanUsername = username.trim().replaceAll('@', '');
       final updated = UserProfile(
         name: name.trim(),
-        username: username.trim().replaceAll('@', ''),
+        username: cleanUsername,
         email: user.email ?? '',
         bio: bio.trim(),
       );
       await _safeSet(
           'flickrate.user_profile.${user.uid}', jsonEncode(updated.toJson()));
+
+      if (apiBaseUrl.isNotEmpty) {
+        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+        final response = await dio.patch(
+          '/api/v1/users/me',
+          data: {
+            'name': updated.name,
+            'username': updated.username,
+            'bio': updated.bio,
+          },
+          options: Options(headers: {'x-firebase-uid': user.uid}),
+        );
+        if (response.statusCode != 200) {
+          final errData = response.data as Map<String, dynamic>?;
+          final errMsg = errData?['error']?['message'] as String? ??
+              'Failed to update profile on server.';
+          state = state.copyWith(isLoading: false, errorMessage: errMsg);
+          return false;
+        }
+      }
+
       state = state.copyWith(profile: updated, isLoading: false);
       return true;
+    } on DioException catch (e) {
+      final resData = e.response?.data;
+      String? msg;
+      if (resData is Map) {
+        final errObj = resData['error'];
+        if (errObj is Map) {
+          msg = errObj['message'] as String?;
+        }
+      }
+      state = state.copyWith(
+          isLoading: false,
+          errorMessage: msg ?? e.message ?? 'Profile update failed.');
+      return false;
     } catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
       return false;
