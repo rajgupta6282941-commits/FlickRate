@@ -320,8 +320,10 @@ class _CommunityReviewsSection extends ConsumerWidget {
             }
             if (name.isEmpty ||
                 name == 'Cinephile' ||
-                name == 'Movie Enthusiast') {
-              name = '@$username';
+                name == 'Movie Enthusiast' ||
+                name == 'Film Fanatic' ||
+                name.startsWith('User_')) {
+              name = username;
             }
             final body = r['body'] as String? ?? '';
             final rating = (r['rating'] as num?)?.toDouble() ?? 5.0;
