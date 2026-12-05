@@ -383,8 +383,7 @@ class AppController extends Notifier<AppState> {
     final next = {...state.pollVotes};
     if (!next.add(pollId)) next.remove(pollId);
     state = state.copyWith(pollVotes: next);
-    await _safeSet(
-        'flickrate.poll_votes', jsonEncode(next.toList()));
+    await _safeSet('flickrate.poll_votes', jsonEncode(next.toList()));
   }
 
   Future<void> toggleCommunityLike(int reviewId) async {

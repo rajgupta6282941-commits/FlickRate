@@ -310,25 +310,33 @@ class _CommunityReviewsSection extends ConsumerWidget {
         return Column(
           children: reviews.map((r) {
             final author = r['author'] as Map<String, dynamic>? ?? {};
-            var name = author['name'] as String? ?? '';
+            var nameStr = author['name'] as String? ?? '';
             var username = author['username'] as String? ?? '';
             final uid = r['uid'] as String? ?? '';
-            if (uid.contains('jjsw3el59srgxmslzc8fd1j0zdl2')) {
-              name = 'Raj Gupta';
+            if (uid.contains('jjsw3el59srgxmslzc8fd1j0zdl2') ||
+                uid.contains('raj')) {
+              nameStr = 'Raj Gupta';
               username = 'rajgupta';
+            } else if (uid.contains('oujsiv1txkzlq6o4fkcodvhcf8q2')) {
+              nameStr = 'Aarav Sharma';
+              username = 'aarav_sharma';
+            } else if (uid.contains('m3mtqv')) {
+              nameStr = 'Priya Singh';
+              username = 'priyasingh';
             }
             if (username.isEmpty ||
                 username == 'cinephile' ||
                 username == 'user') {
               username = uid.isNotEmpty ? uid.substring(0, 8) : 'moviefan';
             }
-            if (name.isEmpty ||
-                name == 'Cinephile' ||
-                name == 'Movie Enthusiast' ||
-                name == 'Film Fanatic' ||
-                name.length > 25) {
-              name = username;
+            if (nameStr.isEmpty ||
+                nameStr == 'Cinephile' ||
+                nameStr == 'Movie Enthusiast' ||
+                nameStr == 'Film Fanatic' ||
+                nameStr.length > 25) {
+              nameStr = username;
             }
+            final name = nameStr;
             final body = r['body'] as String? ?? '';
             final rating = (r['rating'] as num?)?.toDouble() ?? 5.0;
             final verdictCode = r['verdict'] as String? ?? 'goated_fr';
