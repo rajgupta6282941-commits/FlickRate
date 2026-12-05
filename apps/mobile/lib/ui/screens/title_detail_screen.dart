@@ -254,7 +254,8 @@ class TitleDetailScreen extends ConsumerWidget {
                           ])),
                 const SizedBox(height: 24),
                 const SectionHeading('The FlickRate community',
-                    subtitle: 'Real-time reviews and verdicts from other users'),
+                    subtitle:
+                        'Real-time reviews and verdicts from other users'),
                 const SizedBox(height: 12),
                 _CommunityReviewsSection(movieId: movie.id),
               ])),

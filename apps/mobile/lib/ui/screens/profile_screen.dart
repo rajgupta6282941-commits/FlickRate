@@ -297,6 +297,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       ),
                     ),
                     const SizedBox(height: 16),
+                    GlassPanel(
+                      padding: const EdgeInsets.all(13),
+                      radius: 17,
+                      child: Row(children: const [
+                        Icon(Icons.cloud_done_rounded,
+                            color: FlickColors.mint, size: 17),
+                        SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            'Cloud sync active · Reviews, watchlists, and custom lists sync in real-time with MongoDB Atlas.',
+                            style: TextStyle(
+                                color: FlickColors.muted,
+                                fontSize: 10,
+                                height: 1.45),
+                          ),
+                        ),
+                        Icon(Icons.verified_user_rounded,
+                            color: FlickColors.mint, size: 15),
+                      ]),
+                    ),
+                    const SizedBox(height: 16),
                     TabBar(
                       controller: _tabController,
                       isScrollable: true,
