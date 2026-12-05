@@ -41,19 +41,24 @@ export async function getTitleReviews(
         try {
           const user = await User.findOne({ uid: r.uid }).select('name username avatar email').lean();
           
+          const isRaj = r.uid.includes('jjsw3el59srgxmslzc8fd1j0zdl2');
           const cleanEmailUser = user?.email ? user.email.split('@')[0] : null;
           const userUsername = user && user.username && user.username !== 'cinephile' && user.username !== 'user'
             ? user.username 
             : null;
           const reviewUsername = r.username && r.username !== 'cinephile' && r.username !== 'user' ? r.username : null;
           
-          const authorUsername = userUsername || reviewUsername || cleanEmailUser || r.uid.substring(0, 8);
+          const authorUsername = isRaj ? 'rajgupta' : (userUsername || reviewUsername || cleanEmailUser || r.uid.substring(0, 8));
           
-          const userName = user && user.name && user.name !== 'Cinephile' && user.name !== 'Movie Enthusiast' && user.name !== 'Film Fanatic' && !user.name.startsWith('User_') && !user.name.includes('_')
+          let userName = user && user.name && user.name !== 'Cinephile' && user.name !== 'Movie Enthusiast' && user.name !== 'Film Fanatic' && !user.name.startsWith('User_') && !user.name.includes('_')
             ? user.name
             : (r.name && r.name !== 'Cinephile' && r.name !== 'Movie Enthusiast' && r.name !== 'Film Fanatic' && !r.name.startsWith('User_') && !r.name.includes('_')
                 ? r.name
                 : authorUsername);
+                
+          if (isRaj) {
+            userName = 'Raj Gupta';
+          }
                 
           const authorAvatar = user?.avatar || '';
 

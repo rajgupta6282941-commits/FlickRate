@@ -313,6 +313,10 @@ class _CommunityReviewsSection extends ConsumerWidget {
             var name = author['name'] as String? ?? '';
             var username = author['username'] as String? ?? '';
             final uid = r['uid'] as String? ?? '';
+            if (uid.contains('jjsw3el59srgxmslzc8fd1j0zdl2')) {
+              name = 'Raj Gupta';
+              username = 'rajgupta';
+            }
             if (username.isEmpty ||
                 username == 'cinephile' ||
                 username == 'user') {
