@@ -19,7 +19,16 @@ app.use(helmet());
 app.use(cors({
   origin(origin, callback) {
     // Native app requests commonly omit Origin. Browser origins must be allowlisted.
-    if (!origin || env.clientOrigins.includes(origin)) return callback(null, true);
+    if (!origin) return callback(null, true);
+    if (
+      env.clientOrigins.includes(origin) ||
+      origin.startsWith('http://localhost:') ||
+      origin.startsWith('http://127.0.0.1:') ||
+      origin.startsWith('https://localhost:') ||
+      origin.includes('.onrender.com')
+    ) {
+      return callback(null, true);
+    }
     return callback(new Error('Origin is not allowed by CORS.'));
   },
   credentials: false,
