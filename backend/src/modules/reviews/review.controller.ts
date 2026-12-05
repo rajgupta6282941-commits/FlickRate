@@ -50,9 +50,9 @@ export async function getTitleReviews(
           
           const authorUsername = isRaj ? 'rajgupta' : (userUsername || reviewUsername || cleanEmailUser || r.uid.substring(0, 8));
           
-          let userName = user && user.name && user.name !== 'Cinephile' && user.name !== 'Movie Enthusiast' && user.name !== 'Film Fanatic' && !user.name.startsWith('User_') && !user.name.includes('_')
+          let userName = user && user.name && user.name !== 'Cinephile' && user.name !== 'Movie Enthusiast' && user.name !== 'Film Fanatic' && !user.name.startsWith('User_')
             ? user.name
-            : (r.name && r.name !== 'Cinephile' && r.name !== 'Movie Enthusiast' && r.name !== 'Film Fanatic' && !r.name.startsWith('User_') && !r.name.includes('_')
+            : (r.name && r.name !== 'Cinephile' && r.name !== 'Movie Enthusiast' && r.name !== 'Film Fanatic' && !r.name.startsWith('User_')
                 ? r.name
                 : authorUsername);
                 
