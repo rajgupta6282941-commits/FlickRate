@@ -321,7 +321,9 @@ class _CommunityReviewsSection extends ConsumerWidget {
             if (name.isEmpty ||
                 name == 'Cinephile' ||
                 name == 'Movie Enthusiast' ||
-                name == 'Film Fanatic') {
+                name == 'Film Fanatic' ||
+                name.length > 25 ||
+                name.contains('_')) {
               name = username;
             }
             final body = r['body'] as String? ?? '';

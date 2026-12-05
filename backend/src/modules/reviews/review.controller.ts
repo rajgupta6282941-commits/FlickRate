@@ -46,9 +46,8 @@ export async function getTitleReviews(
             : (cleanEmailUser || r.uid.substring(0, 8));
           
           const rawName = user?.name;
-          const authorName = (rawName && rawName !== 'Cinephile' && rawName !== 'Movie Enthusiast' && rawName !== 'Film Fanatic')
-            ? rawName
-            : authorUsername;
+          const isRawUid = !rawName || rawName === 'Cinephile' || rawName === 'Movie Enthusiast' || rawName === 'Film Fanatic' || rawName.length > 25 || rawName.includes('_');
+          const authorName = isRawUid ? authorUsername : rawName;
           const authorAvatar = user?.avatar || '';
 
           return {
