@@ -40,20 +40,27 @@ export async function getTitleReviews(
       reviews.map(async (r) => {
         try {
           const user = await User.findOne({ uid: r.uid }).select('name username avatar email').lean();
-          const cleanEmailUser = user?.email ? user.email.split('@')[0] : null;
-          const authorUsername = user && user.username && user.username !== 'cinephile' && user.username !== 'user'
-            ? user.username 
-            : (cleanEmailUser || r.uid.substring(0, 8));
           
-          const rawName = user?.name;
-          const isRawUid = !rawName || rawName === 'Cinephile' || rawName === 'Movie Enthusiast' || rawName === 'Film Fanatic' || rawName.length > 25 || rawName.includes('_');
-          const authorName = isRawUid ? authorUsername : rawName;
+          const cleanEmailUser = user?.email ? user.email.split('@')[0] : null;
+          const userUsername = user && user.username && user.username !== 'cinephile' && user.username !== 'user'
+            ? user.username 
+            : null;
+          const reviewUsername = r.username && r.username !== 'cinephile' && r.username !== 'user' ? r.username : null;
+          
+          const authorUsername = userUsername || reviewUsername || cleanEmailUser || r.uid.substring(0, 8);
+          
+          const userName = user && user.name && user.name !== 'Cinephile' && user.name !== 'Movie Enthusiast' && user.name !== 'Film Fanatic' && !user.name.startsWith('User_') && !user.name.includes('_')
+            ? user.name
+            : (r.name && r.name !== 'Cinephile' && r.name !== 'Movie Enthusiast' && r.name !== 'Film Fanatic' && !r.name.startsWith('User_') && !r.name.includes('_')
+                ? r.name
+                : authorUsername);
+                
           const authorAvatar = user?.avatar || '';
 
           return {
             ...r.toObject(),
             author: {
-              name: authorName,
+              name: userName,
               username: authorUsername,
               avatar: authorAvatar,
             },
@@ -62,8 +69,8 @@ export async function getTitleReviews(
           return {
             ...r.toObject(),
             author: {
-              name: r.uid.substring(0, 8),
-              username: r.uid.length > 6 ? r.uid.substring(0, 8) : 'user',
+              name: r.name || r.uid.substring(0, 8),
+              username: r.username || r.uid.substring(0, 8),
               avatar: '',
             },
           };
@@ -125,22 +132,28 @@ export async function upsertReview(
 
     const cleanUsername = username ? username.toLowerCase().replace('@', '') : undefined;
     const existingUser = await User.findOne({ uid });
+    let resolvedName = name;
+    let resolvedUsername = cleanUsername;
+
     if (!existingUser) {
       const email = (req.headers['x-firebase-email'] as string) || `${uid}@flickrate.local`;
-      const generatedUsername = cleanUsername || `${email.split('@')[0]}_${Math.floor(Math.random() * 9000 + 1000)}`;
+      resolvedUsername = cleanUsername || `${email.split('@')[0]}`;
+      resolvedName = (name && name !== 'Cinephile' && name !== 'Movie Enthusiast' && name !== 'Film Fanatic') ? name : resolvedUsername;
       await User.create({
         uid,
         email,
-        name: name || 'Film Fanatic',
-        username: generatedUsername,
+        name: resolvedName,
+        username: resolvedUsername,
       });
-    } else if (name || cleanUsername) {
+    } else {
+      resolvedUsername = cleanUsername || existingUser.username;
+      resolvedName = (name && name !== 'Cinephile' && name !== 'Movie Enthusiast' && name !== 'Film Fanatic') ? name : (existingUser.name && existingUser.name !== 'Cinephile' && existingUser.name !== 'Movie Enthusiast' && existingUser.name !== 'Film Fanatic' ? existingUser.name : resolvedUsername);
       await User.findOneAndUpdate(
         { uid },
         {
           $set: {
-            ...(name ? { name } : {}),
-            ...(cleanUsername ? { username: cleanUsername } : {}),
+            name: resolvedName,
+            username: resolvedUsername,
           },
         },
       );
@@ -154,6 +167,8 @@ export async function upsertReview(
           rating: Number(rating),
           body: body || '',
           containsSpoilers: Boolean(containsSpoilers),
+          name: resolvedName,
+          username: resolvedUsername,
           createdAt: createdAt ? new Date(createdAt) : new Date(),
         },
       },

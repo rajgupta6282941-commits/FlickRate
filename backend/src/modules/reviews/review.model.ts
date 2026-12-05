@@ -7,6 +7,8 @@ export interface IReview extends Document {
   rating: number;
   body: string;
   containsSpoilers: boolean;
+  name?: string;
+  username?: string;
   createdAt: Date;
 }
 
@@ -17,6 +19,8 @@ const ReviewSchema = new Schema<IReview>({
   rating: { type: Number, required: true, min: 0.5, max: 5 },
   body: { type: String, default: '' },
   containsSpoilers: { type: Boolean, default: false },
+  name: { type: String, default: '' },
+  username: { type: String, default: '' },
   createdAt: { type: Date, default: Date.now },
 });
 
