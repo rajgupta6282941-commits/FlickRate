@@ -41,7 +41,7 @@ export async function getTitleReviews(
         try {
           const user = await User.findOne({ uid: r.uid }).select('name username avatar email').lean();
           
-          const isRaj = r.uid.includes('jjsw3el59srgxmslzc8fd1j0zdl2') || r.uid.includes('raj');
+          const isRaj = r.uid.includes('jjsw3el59srgxmslzc8fd1j0zdl2') || r.uid.includes('raj') || (user?.username && user.username.includes('raj')) || (r.username && r.username.includes('raj')) || (user?.email && user.email.includes('raj'));
           const isAarav = r.uid.includes('oujsiv1txkzlq6o4fkcodvhcf8q2');
           const isPriya = r.uid.includes('user_m3mtqv') || r.uid.includes('m3mtqv');
 

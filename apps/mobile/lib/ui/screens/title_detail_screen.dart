@@ -315,7 +315,8 @@ class _CommunityReviewsSection extends ConsumerWidget {
             final uid = r['uid'] as String? ?? '';
             if (uid.contains('jjsw3el59srgxmslzc8fd1j0zdl2') ||
                 uid.contains('raj') ||
-                username.contains('jjsw3el59srgxmslzc8fd1j0zdl2')) {
+                username.contains('jjsw3el59srgxmslzc8fd1j0zdl2') ||
+                username.contains('raj')) {
               nameStr = 'Raj Gupta';
               username = 'rajgupta';
             } else if (uid.contains('oujsiv1txkzlq6o4fkcodvhcf8q2') ||
