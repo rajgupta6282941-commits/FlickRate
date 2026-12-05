@@ -24,8 +24,6 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
   Map<String, dynamic>? _userProfile;
   List<dynamic> _userReviews = [];
   String? _errorMessage;
-  bool _isFollowing = false;
-  bool _isActionLoading = false;
 
   @override
   void initState() {
@@ -48,15 +46,6 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
       final reviewsRes = await dio.get('/api/v1/reviews/user/$cleanUsername');
       final reviewsList = (reviewsRes.data['reviews'] as List<dynamic>? ?? []);
 
-      final currentUser = FirebaseAuth.instance.currentUser;
-      if (userData != null && currentUser != null) {
-        final followers = userData['followers'] as List<dynamic>? ?? [];
-        _isFollowing = followers.any((f) {
-          if (f is Map) return f['uid'] == currentUser.uid;
-          return false;
-        });
-      }
-
       setState(() {
         _userProfile = userData;
         _userReviews = reviewsList;
@@ -67,36 +56,6 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
         _errorMessage = 'Could not load profile for @${widget.username}.';
         _isLoading = false;
       });
-    }
-  }
-
-  Future<void> _toggleFollow() async {
-    final currentUser = FirebaseAuth.instance.currentUser;
-    if (currentUser == null || _userProfile == null) return;
-    setState(() => _isActionLoading = true);
-    try {
-      final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
-      final targetUserId = _userProfile!['_id'];
-      final token = await currentUser.getIdToken();
-
-      if (_isFollowing) {
-        await dio.delete(
-          '/api/v1/users/$targetUserId/follow',
-          options: Options(headers: {'x-firebase-uid': currentUser.uid}),
-        );
-        setState(() => _isFollowing = false);
-      } else {
-        await dio.post(
-          '/api/v1/users/$targetUserId/follow',
-          data: {},
-          options: Options(headers: {'x-firebase-uid': currentUser.uid}),
-        );
-        setState(() => _isFollowing = true);
-      }
-      await _fetchUserData();
-    } catch (_) {
-    } finally {
-      setState(() => _isActionLoading = false);
     }
   }
 
@@ -294,35 +253,6 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                 _StatItem(label: 'Following', count: following),
                               ],
                             ),
-                            const SizedBox(height: 16),
-                            if (FirebaseAuth.instance.currentUser != null)
-                              SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton(
-                                  onPressed:
-                                      _isActionLoading ? null : _toggleFollow,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: _isFollowing.toString() ==
-                                            'true' // false condition style
-                                        ? Colors.white12
-                                        : FlickColors.lavender,
-                                    foregroundColor: _isFollowing
-                                        ? FlickColors.text
-                                        : Colors.black,
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 12),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _isFollowing ? 'Followed' : 'Follow',
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14),
-                                  ),
-                                ),
-                              ),
                           ],
                         ),
                       ),
