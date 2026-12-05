@@ -1,0 +1,371 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../models/movie_title.dart';
+import '../../models/review.dart';
+import '../../state/app_controller.dart';
+import '../theme.dart';
+import '../widgets/glass.dart';
+import '../widgets/verdict_badge.dart';
+import 'review_composer.dart';
+
+class TitleDetailScreen extends ConsumerWidget {
+  const TitleDetailScreen({required this.movie, super.key});
+  final MovieTitle movie;
+
+  Future<void> _openComposer(BuildContext context, UserReview? existing) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ReviewComposer(movie: movie, existing: existing),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(appControllerProvider);
+    final isSaved = state.watchlistIds.contains(movie.id);
+    final review = state.reviews[movie.id];
+
+    return Scaffold(
+      backgroundColor: FlickColors.background,
+      body: Stack(children: [
+        CustomScrollView(slivers: [
+          SliverAppBar(
+            expandedHeight: 300,
+            pinned: true,
+            backgroundColor: FlickColors.background,
+            leading: Padding(
+                padding: const EdgeInsets.all(7),
+                child: _CircleAction(
+                    icon: Icons.arrow_back_rounded,
+                    onTap: () => Navigator.of(context).maybePop())),
+            actions: [
+              Padding(
+                  padding: const EdgeInsets.only(right: 14),
+                  child: _CircleAction(
+                      icon: isSaved
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_add_outlined,
+                      onTap: () => ref
+                          .read(appControllerProvider.notifier)
+                          .toggleWatchlist(movie.id)))
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              background: Stack(fit: StackFit.expand, children: [
+                if (movie.backdropUrl.isNotEmpty)
+                  CachedNetworkImage(
+                      imageUrl: movie.backdropUrl,
+                      fit: BoxFit.cover,
+                      errorWidget: (_, __, ___) => _DetailBackdrop())
+                else
+                  _DetailBackdrop(),
+                const DecoratedBox(
+                    decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0x33080A11), Color(0xFF090B12)],
+                            stops: [0.1, 1]))),
+                Positioned(
+                    left: 22,
+                    right: 22,
+                    bottom: 25,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 9, vertical: 5),
+                              decoration: BoxDecoration(
+                                  color: FlickColors.lavender
+                                      .withValues(alpha: 0.18),
+                                  border: Border.all(
+                                      color: FlickColors.lavender
+                                          .withValues(alpha: 0.3)),
+                                  borderRadius: BorderRadius.circular(8)),
+                              child: Text(movie.mediaLabel,
+                                  style: const TextStyle(
+                                      color: FlickColors.lavenderBright,
+                                      fontSize: 9,
+                                      letterSpacing: 1.3,
+                                      fontWeight: FontWeight.w900))),
+                          const SizedBox(height: 10),
+                          Text(movie.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 30,
+                                  height: 1.04,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.8)),
+                          const SizedBox(height: 8),
+                          Text(
+                              '${movie.releaseYear}  ·  ${movie.genres.take(3).join('  /  ')}',
+                              style: const TextStyle(
+                                  color: Color(0xFFD0D0D9),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600)),
+                        ])),
+              ]),
+            ),
+          ),
+          SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 130),
+              sliver: SliverList.list(children: [
+                Row(children: [
+                  if (movie.tmdbRating > 0)
+                    _InfoPill(
+                        icon: Icons.star_rounded,
+                        label: movie.tmdbRating.toStringAsFixed(1),
+                        color: FlickColors.gold),
+                  if (movie.originalLanguage != null &&
+                      movie.originalLanguage!.isNotEmpty) ...[
+                    if (movie.tmdbRating > 0) const SizedBox(width: 8),
+                    _InfoPill(
+                        icon: Icons.language_rounded,
+                        label: movie.originalLanguage!.toUpperCase(),
+                        color: FlickColors.mint),
+                  ],
+                  const Spacer(),
+                  if (movie.isIndian)
+                    const Text('MADE IN INDIA 🇮🇳',
+                        style: TextStyle(
+                            color: FlickColors.mint,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.6)),
+                ]),
+                const SizedBox(height: 20),
+                Text('The story',
+                    style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text(
+                    movie.overview.isEmpty
+                        ? 'Synopsis details will be available when the live title catalogue is connected.'
+                        : movie.overview,
+                    style: const TextStyle(
+                        color: FlickColors.muted, fontSize: 13, height: 1.65)),
+                const SizedBox(height: 24),
+                Row(children: [
+                  Expanded(
+                      child: _ActionButton(
+                          icon: isSaved
+                              ? Icons.bookmark_added_rounded
+                              : Icons.bookmark_add_outlined,
+                          label: isSaved ? 'Saved' : 'Watchlist',
+                          filled: false,
+                          onTap: () => ref
+                              .read(appControllerProvider.notifier)
+                              .toggleWatchlist(movie.id))),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: _ActionButton(
+                          icon: Icons.rate_review_rounded,
+                          label: review == null
+                              ? 'Drop a verdict'
+                              : 'Edit verdict',
+                          filled: true,
+                          onTap: () => _openComposer(context, review))),
+                ]),
+                const SizedBox(height: 26),
+                const SectionHeading('Your take',
+                    subtitle: 'Your verdict belongs to you'),
+                if (review == null)
+                  GlassPanel(
+                      padding: const EdgeInsets.all(17),
+                      child: Row(children: [
+                        const Icon(Icons.chat_bubble_outline_rounded,
+                            color: FlickColors.lavenderBright),
+                        const SizedBox(width: 11),
+                        const Expanded(
+                            child: Text(
+                                'Haven’t rated this one yet. Be honest — the group chat can handle it.',
+                                style: TextStyle(
+                                    color: FlickColors.muted,
+                                    fontSize: 11,
+                                    height: 1.45))),
+                        TextButton(
+                            onPressed: () => _openComposer(context, null),
+                            child: const Text('Rate it'))
+                      ]))
+                else
+                  GlassPanel(
+                      padding: const EdgeInsets.all(17),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              const Text('YOUR VERDICT',
+                                  style: TextStyle(
+                                      color: FlickColors.muted,
+                                      fontSize: 9,
+                                      letterSpacing: 1.2,
+                                      fontWeight: FontWeight.w900)),
+                              const Spacer(),
+                              Text('${review.rating.toStringAsFixed(1)} / 5',
+                                  style: const TextStyle(
+                                      color: FlickColors.gold,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 12))
+                            ]),
+                            const SizedBox(height: 11),
+                            VerdictBadge(verdict: review.verdict),
+                            if (review.body.isNotEmpty) ...[
+                              const SizedBox(height: 13),
+                              Text(review.body,
+                                  style: const TextStyle(
+                                      color: FlickColors.text,
+                                      fontSize: 12,
+                                      height: 1.6))
+                            ],
+                            if (review.containsSpoilers) ...[
+                              const SizedBox(height: 9),
+                              const Row(children: [
+                                Icon(Icons.visibility_off_outlined,
+                                    color: FlickColors.rose, size: 13),
+                                SizedBox(width: 6),
+                                Text('Contains spoilers',
+                                    style: TextStyle(
+                                        color: FlickColors.rose,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700))
+                              ])
+                            ],
+                            const SizedBox(height: 12),
+                            Row(children: [
+                              TextButton(
+                                  onPressed: () =>
+                                      _openComposer(context, review),
+                                  child: const Text('Edit review')),
+                              const Spacer(),
+                              TextButton(
+                                  onPressed: () async {
+                                    await ref
+                                        .read(appControllerProvider.notifier)
+                                        .deleteReview(movie.id);
+                                  },
+                                  child: const Text('Delete',
+                                      style:
+                                          TextStyle(color: FlickColors.rose)))
+                            ]),
+                          ])),
+                const SizedBox(height: 24),
+                const SectionHeading('The FlickRate community',
+                    subtitle:
+                        'Community insights appear when social sync is connected'),
+                GlassPanel(
+                    padding: const EdgeInsets.all(17),
+                    child: const Row(children: [
+                      Icon(Icons.groups_2_rounded,
+                          color: FlickColors.lavenderBright, size: 23),
+                      SizedBox(width: 12),
+                      Expanded(
+                          child: Text(
+                              'Your review is currently saved privately on this device. Connect the community backend to publish reviews, see other people’s verdicts and unlock title-level analytics.',
+                              style: TextStyle(
+                                  color: FlickColors.muted,
+                                  fontSize: 11,
+                                  height: 1.55)))
+                    ])),
+              ])),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _DetailBackdrop extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Container(
+      decoration: const BoxDecoration(
+          gradient: LinearGradient(colors: [
+        Color(0xFF39314F),
+        Color(0xFF131A29),
+        FlickColors.background
+      ], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+      child: const Center(
+          child: Icon(Icons.local_movies_rounded,
+              color: Color(0x44FFFFFF), size: 72)));
+}
+
+class _CircleAction extends StatelessWidget {
+  const _CircleAction({required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+      color: Colors.black.withValues(alpha: 0.38),
+      shape: const CircleBorder(),
+      child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+              width: 38,
+              height: 38,
+              child: Icon(icon, color: Colors.white, size: 18))));
+}
+
+class _InfoPill extends StatelessWidget {
+  const _InfoPill(
+      {required this.icon, required this.label, required this.color});
+  final IconData icon;
+  final String label;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.11),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
+          borderRadius: BorderRadius.circular(10)),
+      child: Row(children: [
+        Icon(icon, color: color, size: 13),
+        const SizedBox(width: 5),
+        Text(label,
+            style: TextStyle(
+                color: color, fontSize: 10, fontWeight: FontWeight.w900))
+      ]));
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton(
+      {required this.icon,
+      required this.label,
+      required this.filled,
+      required this.onTap});
+  final IconData icon;
+  final String label;
+  final bool filled;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+      height: 48,
+      child: filled
+          ? FilledButton.icon(
+              onPressed: onTap,
+              icon: Icon(icon, size: 17),
+              label: Text(label),
+              style: FilledButton.styleFrom(
+                  backgroundColor: FlickColors.lavender,
+                  foregroundColor: FlickColors.background,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15)),
+                  textStyle: const TextStyle(
+                      fontWeight: FontWeight.w900, fontSize: 11)))
+          : OutlinedButton.icon(
+              onPressed: onTap,
+              icon: Icon(icon, size: 17),
+              label: Text(label),
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: FlickColors.text,
+                  side: const BorderSide(color: FlickColors.line),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15)),
+                  textStyle: const TextStyle(
+                      fontWeight: FontWeight.w800, fontSize: 11))));
+}

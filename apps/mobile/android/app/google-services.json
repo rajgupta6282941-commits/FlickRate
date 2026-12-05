@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "287979916184",
+    "project_id": "flickrate-fdd07",
+    "storage_bucket": "flickrate-fdd07.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:287979916184:android:385b8039e3046643f8f9ed",
+        "android_client_info": {
+          "package_name": "com.flickrate.flickrate_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCKhvaMltNbw3s5LEe8sftHDfdFpUAQWAM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
