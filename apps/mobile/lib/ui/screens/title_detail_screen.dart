@@ -310,6 +310,7 @@ class _CommunityReviewsSection extends ConsumerWidget {
         return Column(
           children: reviews.map((r) {
             final author = r['author'] as Map<String, dynamic>? ?? {};
+            var name = author['name'] as String? ?? '';
             var username = author['username'] as String? ?? '';
             final uid = r['uid'] as String? ?? '';
             if (username.isEmpty ||
@@ -317,7 +318,12 @@ class _CommunityReviewsSection extends ConsumerWidget {
                 username == 'user') {
               username = uid.isNotEmpty ? uid.substring(0, 8) : 'moviefan';
             }
-            var name = '@$username';
+            if (name.isEmpty ||
+                name == 'Cinephile' ||
+                name == 'Movie Enthusiast' ||
+                name == 'Film Fanatic') {
+              name = username;
+            }
             final body = r['body'] as String? ?? '';
             final rating = (r['rating'] as num?)?.toDouble() ?? 5.0;
             final verdictCode = r['verdict'] as String? ?? 'goated_fr';

@@ -45,7 +45,10 @@ export async function getTitleReviews(
             ? user.username 
             : (cleanEmailUser || r.uid.substring(0, 8));
           
-          const authorName = `@${authorUsername}`;
+          const rawName = user?.name;
+          const authorName = (rawName && rawName !== 'Cinephile' && rawName !== 'Movie Enthusiast' && rawName !== 'Film Fanatic')
+            ? rawName
+            : authorUsername;
           const authorAvatar = user?.avatar || '';
 
           return {
@@ -60,7 +63,7 @@ export async function getTitleReviews(
           return {
             ...r.toObject(),
             author: {
-              name: `@user_${r.uid.substring(0, 6)}`,
+              name: r.uid.substring(0, 8),
               username: r.uid.length > 6 ? r.uid.substring(0, 8) : 'user',
               avatar: '',
             },
