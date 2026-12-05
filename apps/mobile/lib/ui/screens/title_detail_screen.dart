@@ -314,13 +314,15 @@ class _CommunityReviewsSection extends ConsumerWidget {
             var username = author['username'] as String? ?? '';
             final uid = r['uid'] as String? ?? '';
             if (uid.contains('jjsw3el59srgxmslzc8fd1j0zdl2') ||
-                uid.contains('raj')) {
+                uid.contains('raj') ||
+                username.contains('jjsw3el59srgxmslzc8fd1j0zdl2')) {
               nameStr = 'Raj Gupta';
               username = 'rajgupta';
-            } else if (uid.contains('oujsiv1txkzlq6o4fkcodvhcf8q2')) {
+            } else if (uid.contains('oujsiv1txkzlq6o4fkcodvhcf8q2') ||
+                username.contains('oujsiv1txkzlq6o4fkcodvhcf8q2')) {
               nameStr = 'Aarav Sharma';
               username = 'aarav_sharma';
-            } else if (uid.contains('m3mtqv')) {
+            } else if (uid.contains('m3mtqv') || username.contains('m3mtqv')) {
               nameStr = 'Priya Singh';
               username = 'priyasingh';
             }
