@@ -17,41 +17,46 @@ class PosterCard extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: onTap,
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            AspectRatio(
-              aspectRatio: 0.685,
-              child: Stack(children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(17),
-                  child: SizedBox.expand(
-                    child: FlickImage(imageUrl: movie.posterUrl),
-                  ),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AspectRatio(
+                  aspectRatio: 0.685,
+                  child: Stack(children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(17),
+                      child: SizedBox.expand(
+                        child: FlickImage(imageUrl: movie.posterUrl),
+                      ),
+                    ),
+                    Positioned(
+                        left: 8,
+                        top: 8,
+                        child: _TypePill(label: movie.mediaLabel)),
+                    if (movie.tmdbRating > 0)
+                      Positioned(
+                          right: 8,
+                          bottom: 8,
+                          child: _RatingPill(rating: movie.tmdbRating)),
+                  ]),
                 ),
-                Positioned(
-                    left: 8, top: 8, child: _TypePill(label: movie.mediaLabel)),
-                if (movie.tmdbRating > 0)
-                  Positioned(
-                      right: 8,
-                      bottom: 8,
-                      child: _RatingPill(rating: movie.tmdbRating)),
+                const SizedBox(height: 6),
+                Text(movie.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                        color: FlickColors.text)),
+                const SizedBox(height: 2),
+                Text(
+                    '${movie.releaseYear == 0 ? 'Coming soon' : movie.releaseYear}  ·  ${movie.genres.isEmpty ? 'Entertainment' : movie.genres.first}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 10, color: FlickColors.muted)),
               ]),
-            ),
-            const SizedBox(height: 9),
-            Text(movie.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: FlickColors.text)),
-            const SizedBox(height: 3),
-            Text(
-                '${movie.releaseYear == 0 ? 'Coming soon' : movie.releaseYear}  ·  ${movie.genres.isEmpty ? 'Entertainment' : movie.genres.first}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: FlickColors.muted)),
-          ]),
         ),
       );
 }

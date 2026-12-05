@@ -1,3 +1,13 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/sample_titles.dart';
+import '../../models/movie_title.dart';
+import '../../models/review.dart';
+import '../../state/app_controller.dart';
+import '../../state/auth_controller.dart';
+import '../theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/verdict_badge.dart';
 import '../widgets/flick_image.dart';
