@@ -1,3 +1,12 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/catalog_repository.dart';
+import '../../data/sample_titles.dart';
+import '../../models/movie_title.dart';
+import '../../state/app_controller.dart';
+import '../theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/poster_card.dart';
 import '../widgets/flick_image.dart';

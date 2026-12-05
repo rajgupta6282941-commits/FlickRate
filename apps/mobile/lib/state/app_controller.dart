@@ -147,7 +147,7 @@ class AppController extends Notifier<AppState> {
               if (r is Map<String, dynamic>) {
                 final review = UserReview(
                   titleId: (r['titleId'] as num).toInt(),
-                  verdict: ReviewVerdict.fromCode(r['verdict'] as String?),
+                  verdict: ReviewVerdictCopy.fromCode(r['verdict'] as String?),
                   rating: (r['rating'] as num?)?.toDouble() ?? 4.0,
                   body: r['body'] as String? ?? '',
                   createdAt: r['createdAt'] != null
