@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/catalog_repository.dart';
 import '../models/movie_title.dart';
 import '../models/review.dart';
+import 'auth_controller.dart';
 
 final catalogProvider = FutureProvider<List<MovieTitle>>((ref) {
   return CatalogRepository().trending();
@@ -327,6 +328,7 @@ class AppController extends Notifier<AppState> {
 
     try {
       final user = FirebaseAuth.instance.currentUser;
+      final authState = ref.read(authControllerProvider);
       if (user != null && apiBaseUrl.isNotEmpty) {
         final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
         await dio.post('/api/v1/reviews',
@@ -337,6 +339,8 @@ class AppController extends Notifier<AppState> {
               'body': review.body,
               'containsSpoilers': review.containsSpoilers,
               'createdAt': review.createdAt.toIso8601String(),
+              'name': authState.profile?.name ?? user.displayName ?? 'Film Fanatic',
+              'username': authState.profile?.username ?? user.email?.split('@').first ?? 'cinephile',
             },
             options: Options(headers: {'x-firebase-uid': user.uid}));
       }

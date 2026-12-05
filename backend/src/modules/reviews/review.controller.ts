@@ -88,7 +88,7 @@ export async function upsertReview(
       });
       return;
     }
-    const { titleId, verdict, rating, body, containsSpoilers, createdAt } =
+    const { titleId, verdict, rating, body, containsSpoilers, createdAt, name, username } =
       req.body;
     if (!titleId || !verdict || rating === undefined) {
       res.status(400).json({
@@ -98,6 +98,29 @@ export async function upsertReview(
         },
       });
       return;
+    }
+
+    const cleanUsername = username ? username.toLowerCase().replace('@', '') : undefined;
+    const existingUser = await User.findOne({ uid });
+    if (!existingUser) {
+      const email = (req.headers['x-firebase-email'] as string) || `${uid}@flickrate.local`;
+      const generatedUsername = cleanUsername || `${email.split('@')[0]}_${Math.floor(Math.random() * 9000 + 1000)}`;
+      await User.create({
+        uid,
+        email,
+        name: name || 'Film Fanatic',
+        username: generatedUsername,
+      });
+    } else if (name || cleanUsername) {
+      await User.findOneAndUpdate(
+        { uid },
+        {
+          $set: {
+            ...(name ? { name } : {}),
+            ...(cleanUsername ? { username: cleanUsername } : {}),
+          },
+        },
+      );
     }
 
     const review = await Review.findOneAndUpdate(
