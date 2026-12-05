@@ -138,6 +138,8 @@ class AppController extends Notifier<AppState> {
                 options: Options(headers: {'x-firebase-uid': uid})),
             dio.get<Map<String, dynamic>>('/api/v1/reviews/me',
                 options: Options(headers: {'x-firebase-uid': uid})),
+            dio.get<Map<String, dynamic>>('/api/v1/lists/me',
+                options: Options(headers: {'x-firebase-uid': uid})),
           ]);
 
           final serverWatchlist =
@@ -173,6 +175,21 @@ class AppController extends Notifier<AppState> {
               'flickrate.reviews.$uid',
               jsonEncode(
                   reviewMap.values.map((item) => item.toJson()).toList()),
+            );
+          }
+
+          final serverLists =
+              responses[2].data?['lists'] as List<dynamic>? ?? [];
+          if (serverLists.isNotEmpty) {
+            customLists.clear();
+            for (final l in serverLists) {
+              if (l is Map<String, dynamic>) {
+                customLists.add(CustomList.fromJson(l));
+              }
+            }
+            await _preferences.setString(
+              'flickrate.custom_lists.$uid',
+              jsonEncode(customLists.map((item) => item.toJson()).toList()),
             );
           }
         }
@@ -219,6 +236,8 @@ class AppController extends Notifier<AppState> {
   }
 
   Future<void> createCustomList(String title, String description) async {
+    final uid = _uid;
+    if (uid == null) return;
     final newList = CustomList(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       title: title.trim(),
@@ -228,21 +247,43 @@ class AppController extends Notifier<AppState> {
     final next = [...state.customLists, newList];
     state = state.copyWith(customLists: next);
     await _preferences.setString(
-      'flickrate.custom_lists',
+      'flickrate.custom_lists.$uid',
       jsonEncode(next.map((item) => item.toJson()).toList()),
     );
+
+    try {
+      if (apiBaseUrl.isNotEmpty) {
+        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+        await dio.post('/api/v1/lists',
+            data: newList.toJson(),
+            options: Options(headers: {'x-firebase-uid': uid}));
+      }
+    } catch (_) {}
   }
 
   Future<void> deleteCustomList(String id) async {
+    final uid = _uid;
+    if (uid == null) return;
     final next = state.customLists.where((l) => l.id != id).toList();
     state = state.copyWith(customLists: next);
     await _preferences.setString(
-      'flickrate.custom_lists',
+      'flickrate.custom_lists.$uid',
       jsonEncode(next.map((item) => item.toJson()).toList()),
     );
+
+    try {
+      if (apiBaseUrl.isNotEmpty) {
+        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+        await dio.delete('/api/v1/lists/$id',
+            options: Options(headers: {'x-firebase-uid': uid}));
+      }
+    } catch (_) {}
   }
 
   Future<void> toggleMovieInList(String listId, int movieId) async {
+    final uid = _uid;
+    if (uid == null) return;
+    CustomList? targetList;
     final next = state.customLists.map((list) {
       if (list.id == listId) {
         final movies = [...list.movieIds];
@@ -251,19 +292,29 @@ class AppController extends Notifier<AppState> {
         } else {
           movies.add(movieId);
         }
-        return CustomList(
+        targetList = CustomList(
             id: list.id,
             title: list.title,
             description: list.description,
             movieIds: movies);
+        return targetList!;
       }
       return list;
     }).toList();
     state = state.copyWith(customLists: next);
     await _preferences.setString(
-      'flickrate.custom_lists',
+      'flickrate.custom_lists.$uid',
       jsonEncode(next.map((item) => item.toJson()).toList()),
     );
+
+    try {
+      if (apiBaseUrl.isNotEmpty && targetList != null) {
+        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+        await dio.post('/api/v1/lists',
+            data: targetList!.toJson(),
+            options: Options(headers: {'x-firebase-uid': uid}));
+      }
+    } catch (_) {}
   }
 
   Future<void> saveReview(UserReview review) async {
