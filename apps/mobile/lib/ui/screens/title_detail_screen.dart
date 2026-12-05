@@ -10,6 +10,7 @@ import '../widgets/glass.dart';
 import '../widgets/verdict_badge.dart';
 import '../widgets/flick_image.dart';
 import 'review_composer.dart';
+import 'public_profile_screen.dart';
 
 class TitleDetailScreen extends ConsumerWidget {
   const TitleDetailScreen({required this.movie, super.key});
@@ -324,54 +325,63 @@ class _CommunityReviewsSection extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: FlickColors.lavender.withValues(alpha: 0.2),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => PublicProfileScreen(username: username),
                           ),
-                          child: Center(
-                            child: Text(
-                              name.isNotEmpty ? name[0].toUpperCase() : 'C',
-                              style: const TextStyle(
-                                  color: FlickColors.text,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 13),
+                        );
+                      },
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: FlickColors.lavender.withValues(alpha: 0.2),
+                            ),
+                            child: Center(
+                              child: Text(
+                                name.isNotEmpty ? name[0].toUpperCase() : 'C',
+                                style: const TextStyle(
+                                    color: FlickColors.text,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13),
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(name,
+                                    style: const TextStyle(
+                                        color: FlickColors.text,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12)),
+                                Text('@$username',
+                                    style: const TextStyle(
+                                        color: FlickColors.muted, fontSize: 10)),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text(name,
+                              Text('${rating.toStringAsFixed(1)} / 5',
                                   style: const TextStyle(
-                                      color: FlickColors.text,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 12)),
-                              Text('@$username',
-                                  style: const TextStyle(
-                                      color: FlickColors.muted, fontSize: 10)),
+                                      color: FlickColors.gold,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 13)),
+                              const SizedBox(height: 3),
+                              VerdictBadge(verdict: vEnum, compact: true),
                             ],
                           ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text('${rating.toStringAsFixed(1)} / 5',
-                                style: const TextStyle(
-                                    color: FlickColors.gold,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 13)),
-                            const SizedBox(height: 3),
-                            VerdictBadge(verdict: vEnum, compact: true),
-                          ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     if (body.isNotEmpty) ...[
                       const SizedBox(height: 10),
