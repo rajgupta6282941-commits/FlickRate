@@ -38,32 +38,30 @@ export async function getTitleReviews(
     const reviews = await Review.find({ titleId }).sort({ createdAt: -1 });
     const enriched = await Promise.all(
       reviews.map(async (r) => {
-        let user = await User.findOne({ uid: r.uid }).select('name username avatar email');
-        if (!user || user.name === 'Cinephile' || !user.name) {
-          const fallbackName = user?.email ? user.email.split('@')[0] : 'Movie Enthusiast';
-          const fallbackUsername = user?.username && user.username !== 'cinephile' 
-            ? user.username 
-            : (user?.email ? user.email.split('@')[0] : `user_${r.uid.substring(0, 6)}`);
-          
-          user = await User.findOneAndUpdate(
-            { uid: r.uid },
-            {
-              $set: {
-                name: fallbackName,
-                username: fallbackUsername,
-              },
+        try {
+          const user = await User.findOne({ uid: r.uid }).select('name username avatar').lean();
+          const authorName = user && user.name && user.name !== 'Cinephile' ? user.name : 'Movie Enthusiast';
+          const authorUsername = user && user.username && user.username !== 'cinephile' ? user.username : (r.uid.length > 6 ? r.uid.substring(0, 8) : 'user');
+          const authorAvatar = user?.avatar || '';
+
+          return {
+            ...r.toObject(),
+            author: {
+              name: authorName,
+              username: authorUsername,
+              avatar: authorAvatar,
             },
-            { upsert: true, new: true, setDefaultsOnInsert: true },
-          );
+          };
+        } catch (_) {
+          return {
+            ...r.toObject(),
+            author: {
+              name: 'Movie Enthusiast',
+              username: 'user',
+              avatar: '',
+            },
+          };
         }
-        return {
-          ...r.toObject(),
-          author: {
-            name: user?.name || 'Movie Enthusiast',
-            username: user?.username || 'user',
-            avatar: user?.avatar || '',
-          },
-        };
       }),
     );
     res.json({ reviews: enriched });
