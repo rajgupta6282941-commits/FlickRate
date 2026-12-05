@@ -41,41 +41,23 @@ export async function getTitleReviews(
         try {
           const user = await User.findOne({ uid: r.uid }).select('name username avatar email').lean();
           
-          const isRaj = r.uid.includes('jjsw3el59srgxmslzc8fd1j0zdl2') || r.uid.includes('raj') || (user?.username && user.username.includes('raj')) || (r.username && r.username.includes('raj')) || (user?.email && user.email.includes('raj'));
-          const isAarav = r.uid.includes('oujsiv1txkzlq6o4fkcodvhcf8q2');
-          const isPriya = r.uid.includes('user_m3mtqv') || r.uid.includes('m3mtqv');
-
           const cleanEmailUser = user?.email ? user.email.split('@')[0] : null;
-          const userUsername = user && user.username && user.username !== 'cinephile' && user.username !== 'user'
+          const authorUsername = (user?.username && user.username !== 'cinephile' && user.username !== 'user')
             ? user.username 
-            : null;
-          const reviewUsername = r.username && r.username !== 'cinephile' && r.username !== 'user' ? r.username : null;
+            : (r.username && r.username !== 'cinephile' ? r.username : (cleanEmailUser || r.uid.substring(0, 8)));
           
-          let authorUsername = userUsername || reviewUsername || cleanEmailUser || r.uid.substring(0, 8);
-          
-          let userName = user && user.name && user.name !== 'Cinephile' && user.name !== 'Movie Enthusiast' && user.name !== 'Film Fanatic' && !user.name.startsWith('User_')
+          const authorName = (user?.name && user.name !== 'Cinephile' && user.name !== 'Movie Enthusiast' && user.name !== 'Film Fanatic' && !user.name.startsWith('User_'))
             ? user.name
             : (r.name && r.name !== 'Cinephile' && r.name !== 'Movie Enthusiast' && r.name !== 'Film Fanatic' && !r.name.startsWith('User_')
                 ? r.name
                 : authorUsername);
-                
-          if (isRaj) {
-            userName = 'Raj Gupta';
-            authorUsername = 'rajgupta';
-          } else if (isAarav) {
-            userName = 'Aarav Sharma';
-            authorUsername = 'aarav_sharma';
-          } else if (isPriya) {
-            userName = 'Priya Singh';
-            authorUsername = 'priyasingh';
-          }
                 
           const authorAvatar = user?.avatar || '';
 
           return {
             ...r.toObject(),
             author: {
-              name: userName,
+              name: authorName,
               username: authorUsername,
               avatar: authorAvatar,
             },

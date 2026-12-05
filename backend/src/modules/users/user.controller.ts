@@ -98,11 +98,10 @@ export async function getUserByUsername(
 ): Promise<void> {
   try {
     const rawUsername = (req.params.username || '') as string;
-    const username = rawUsername.toLowerCase().replace('@', '');
-    const user = await User.findOne({ username }).populate(
-      'followers following',
-      'name username avatar',
-    );
+    const cleanUsername = rawUsername.toLowerCase().replace('@', '').trim();
+    const user = await User.findOne({
+      username: new RegExp(`^${cleanUsername}$`, 'i'),
+    }).populate('followers following', 'name username avatar');
     if (!user) {
       res
         .status(404)
