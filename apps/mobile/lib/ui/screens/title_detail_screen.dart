@@ -353,36 +353,27 @@ class _CommunityReviewsSection extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                PublicProfileScreen(username: username),
+                    Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color:
+                                FlickColors.lavender.withValues(alpha: 0.2),
                           ),
-                        );
-                      },
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color:
-                                  FlickColors.lavender.withValues(alpha: 0.2),
-                            ),
-                            child: Center(
-                              child: Text(
-                                name.isNotEmpty ? name[0].toUpperCase() : 'C',
-                                style: const TextStyle(
-                                    color: FlickColors.text,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 13),
-                              ),
+                          child: Center(
+                            child: Text(
+                              name.isNotEmpty ? name[0].toUpperCase() : 'C',
+                              style: const TextStyle(
+                                  color: FlickColors.text,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                        ),
+                        const SizedBox(width: 10),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -461,7 +452,6 @@ class _CommunityReviewsSection extends ConsumerWidget {
                           ),
                         ],
                       ),
-                    ),
                     if (body.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Text(body,
