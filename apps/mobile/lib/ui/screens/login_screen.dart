@@ -103,7 +103,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: FlickColors.lavender.withValues(alpha: 0.25),
+                                color: FlickColors.lavender
+                                    .withValues(alpha: 0.25),
                                 blurRadius: 24,
                                 offset: const Offset(0, 10),
                               ),
@@ -218,7 +219,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               prefixIcon: const Icon(Icons.email_outlined,
                                   color: FlickColors.lavenderBright, size: 20),
                               filled: true,
-                              fillColor: FlickColors.surface2.withValues(alpha: 0.6),
+                              fillColor:
+                                  FlickColors.surface2.withValues(alpha: 0.6),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: BorderSide.none,
@@ -226,7 +228,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: BorderSide(
-                                    color: FlickColors.line.withValues(alpha: 0.4)),
+                                    color: FlickColors.line
+                                        .withValues(alpha: 0.4)),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
@@ -254,7 +257,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               prefixIcon: const Icon(Icons.lock_outline_rounded,
                                   color: FlickColors.lavenderBright, size: 20),
                               filled: true,
-                              fillColor: FlickColors.surface2.withValues(alpha: 0.6),
+                              fillColor:
+                                  FlickColors.surface2.withValues(alpha: 0.6),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: BorderSide.none,
@@ -262,7 +266,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: BorderSide(
-                                    color: FlickColors.line.withValues(alpha: 0.4)),
+                                    color: FlickColors.line
+                                        .withValues(alpha: 0.4)),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
