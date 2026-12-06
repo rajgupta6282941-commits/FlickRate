@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -22,7 +21,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   int _episode = 1;
   String _server = 'auto';
   double _speed = 1.0;
-  bool _autoplay = true;
+  final bool _autoplay = true;
   bool _muted = false;
 
   String get _embedUrl {
@@ -67,7 +66,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
   void _reloadPlayer() {
     if (!kIsWeb && _controller != null) {
-      _controller!.loadRequest(Uri.parse(_embedUrl));
+      _controller.loadRequest(Uri.parse(_embedUrl));
     }
     setState(() {});
   }
@@ -311,7 +310,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                                           color: FlickColors.text,
                                           fontSize: 12)),
                                   value: !_muted,
-                                  activeColor: FlickColors.lavender,
+                                  activeTrackColor: FlickColors.lavender,
                                   onChanged: (v) {
                                     setState(() => _muted = !v);
                                     _reloadPlayer();
