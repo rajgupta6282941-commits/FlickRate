@@ -7,6 +7,7 @@ import '../../models/movie_title.dart';
 import '../../models/review.dart';
 import '../../models/title_identity.dart';
 import '../../state/app_controller.dart';
+import '../../state/auth_controller.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/verdict_badge.dart';
@@ -495,15 +496,31 @@ class _CommunityReviewsSectionState
 
         return Column(
           children: reviews.map((r) {
+            final authState = ref.watch(authControllerProvider);
+            final currentUid = authState.firebaseUser?.uid;
+            final currentEmail = authState.firebaseUser?.email;
+            final profile = authState.profile;
+
             final author = r['author'] as Map<String, dynamic>? ?? {};
-            final authorUsername = (author['username'] as String?)?.trim();
-            final username = authorUsername != null && authorUsername.isNotEmpty
-                ? authorUsername
-                : 'movie_fan';
-            final authorName = (author['name'] as String?)?.trim();
-            final name = authorName != null && authorName.isNotEmpty
-                ? authorName
-                : username;
+            final authorUid = r['uid'] as String? ?? author['uid'] as String?;
+            final authorEmail = author['email'] as String?;
+            final isCurrentUser =
+                (currentUid != null && authorUid == currentUid) ||
+                    (currentEmail != null &&
+                        authorEmail != null &&
+                        currentEmail == authorEmail);
+
+            final authorUsername =
+                isCurrentUser && profile != null && profile.username.isNotEmpty
+                    ? profile.username
+                    : ((author['username'] as String?)?.trim() ?? '');
+            final username =
+                authorUsername.isNotEmpty ? authorUsername : 'movie_fan';
+            final authorName =
+                isCurrentUser && profile != null && profile.name.isNotEmpty
+                    ? profile.name
+                    : ((author['name'] as String?)?.trim() ?? '');
+            final name = authorName.isNotEmpty ? authorName : username;
             final body = r['body'] as String? ?? '';
             final rating = (r['rating'] as num?)?.toDouble() ?? 5.0;
             final verdictCode = r['verdict'] as String? ?? 'goated_fr';
