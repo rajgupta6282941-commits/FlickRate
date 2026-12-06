@@ -14,6 +14,7 @@ import '../widgets/verdict_badge.dart';
 import '../widgets/flick_image.dart';
 import '../../data/provider_api_repository.dart';
 import 'review_composer.dart';
+import 'video_player_screen.dart';
 
 final providerTitleDetailsProvider =
     FutureProvider.family<MovieTitle, TitleIdentity>((ref, identity) {
@@ -199,20 +200,30 @@ class TitleDetailScreen extends ConsumerWidget {
                 Row(children: [
                   Expanded(
                       child: _ActionButton(
+                          icon: Icons.play_arrow_rounded,
+                          label: 'Stream',
+                          filled: true,
+                          onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      VideoPlayerScreen(movie: title),
+                                ),
+                              ))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: _ActionButton(
                           icon: isSaved
                               ? Icons.bookmark_added_rounded
                               : Icons.bookmark_add_outlined,
                           label: isSaved ? 'Saved' : 'Watchlist',
                           filled: false,
                           onTap: toggleWatchlist)),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Expanded(
                       child: _ActionButton(
                           icon: Icons.rate_review_rounded,
-                          label: review == null
-                              ? 'Drop a verdict'
-                              : 'Edit verdict',
-                          filled: true,
+                          label: review == null ? 'Verdict' : 'Edit',
+                          filled: false,
                           onTap: () => _openComposer(context, title, review))),
                 ]),
                 if (title.identity != null) ...[
