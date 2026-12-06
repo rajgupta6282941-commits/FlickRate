@@ -61,8 +61,6 @@ class PosterCard extends StatelessWidget {
       );
 }
 
-
-
 class _TypePill extends StatelessWidget {
   const _TypePill({required this.label});
   final String label;

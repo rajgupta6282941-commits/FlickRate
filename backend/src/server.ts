@@ -13,6 +13,14 @@ async function start(): Promise<void> {
 
   const server = app.listen(env.PORT, () => {
     logger.info({ port: env.PORT, environment: env.NODE_ENV }, 'FlickRate API is listening.');
+
+    // Self-ping heartbeat to keep Render free tier alive
+    setInterval(() => {
+      const url = `http://localhost:${env.PORT}/api/v1/health`;
+      fetch(url)
+        .then((res) => logger.info({ status: res.status }, 'Keep-alive self-ping successful.'))
+        .catch((err) => logger.warn({ err }, 'Keep-alive self-ping failed.'));
+    }, 10 * 60 * 1000); // Every 10 minutes
   });
 
   const shutdown = (signal: string): void => {
