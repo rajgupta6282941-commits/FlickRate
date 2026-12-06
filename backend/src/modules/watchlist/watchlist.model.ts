@@ -13,6 +13,7 @@ const WatchlistItemSchema = new Schema<IWatchlistItem>({
 });
 
 WatchlistItemSchema.index({ uid: 1, titleId: 1 }, { unique: true });
+WatchlistItemSchema.index({ uid: 1, addedAt: -1 });
 
 export const WatchlistItem = mongoose.model<IWatchlistItem>(
   'WatchlistItem',
