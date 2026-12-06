@@ -124,10 +124,10 @@ export async function upsertReview(
       return;
     }
 
-    const cleanUsername = username ? username.toLowerCase().replace('@', '') : undefined;
+    const cleanUsername = username ? username.trim().replace('@', '') : undefined;
     if (cleanUsername) {
       const existingWithUsername = await User.findOne({
-        username: cleanUsername,
+        username: new RegExp(`^${cleanUsername}$`, 'i'),
         uid: { $ne: uid },
       });
       if (existingWithUsername) {
@@ -158,15 +158,17 @@ export async function upsertReview(
     } else {
       resolvedUsername = cleanUsername || existingUser.username;
       resolvedName = (name && name !== 'Cinephile' && name !== 'Movie Enthusiast' && name !== 'Film Fanatic') ? name : (existingUser.name && existingUser.name !== 'Cinephile' && existingUser.name !== 'Movie Enthusiast' && existingUser.name !== 'Film Fanatic' ? existingUser.name : resolvedUsername);
-      await User.findOneAndUpdate(
-        { uid },
-        {
-          $set: {
-            name: resolvedName,
-            username: resolvedUsername,
-          },
-        },
-      );
+      
+      const updateFields: Record<string, any> = {};
+      if (name && name !== 'Cinephile' && name !== 'Movie Enthusiast' && name !== 'Film Fanatic') {
+        updateFields.name = name;
+      }
+      if (cleanUsername) {
+        updateFields.username = cleanUsername;
+      }
+      if (Object.keys(updateFields).length > 0) {
+        await User.findOneAndUpdate({ uid }, { $set: updateFields });
+      }
     }
 
     const review = await Review.findOneAndUpdate(

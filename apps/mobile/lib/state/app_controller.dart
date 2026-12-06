@@ -342,20 +342,25 @@ class AppController extends Notifier<AppState> {
       final authState = ref.read(authControllerProvider);
       if (user != null && apiBaseUrl.isNotEmpty) {
         final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+        final reviewData = <String, dynamic>{
+          'titleId': review.titleId,
+          'verdict': review.verdict.code,
+          'rating': review.rating,
+          'body': review.body,
+          'containsSpoilers': review.containsSpoilers,
+          'createdAt': review.createdAt.toIso8601String(),
+        };
+        if (authState.profile?.name != null &&
+            authState.profile!.name.isNotEmpty) {
+          reviewData['name'] = authState.profile!.name;
+        }
+        if (authState.profile?.username != null &&
+            authState.profile!.username.isNotEmpty) {
+          reviewData['username'] = authState.profile!.username;
+        }
+
         await dio.post('/api/v1/reviews',
-            data: {
-              'titleId': review.titleId,
-              'verdict': review.verdict.code,
-              'rating': review.rating,
-              'body': review.body,
-              'containsSpoilers': review.containsSpoilers,
-              'createdAt': review.createdAt.toIso8601String(),
-              'name':
-                  authState.profile?.name ?? user.displayName ?? 'Film Fanatic',
-              'username': authState.profile?.username ??
-                  user.email?.split('@').first ??
-                  'cinephile',
-            },
+            data: reviewData,
             options: Options(headers: {'x-firebase-uid': user.uid}));
       }
     } catch (_) {}
