@@ -3,7 +3,7 @@ import { firebaseAdmin } from '../config/firebase.js';
 import { env } from '../config/env.js';
 
 export interface AuthenticatedRequest extends Request {
-  user?: { uid: string };
+  user?: { uid: string; email?: string };
 }
 
 export async function requireAuth(
@@ -36,7 +36,10 @@ export async function requireAuth(
     }
 
     const decodedToken = await firebaseAdmin.verifyIdToken(token);
-    req.user = { uid: decodedToken.uid };
+    req.user = {
+      uid: decodedToken.uid,
+      email: typeof decodedToken.email === 'string' ? decodedToken.email : undefined,
+    };
     next();
   } catch (err) {
     res.status(401).json({

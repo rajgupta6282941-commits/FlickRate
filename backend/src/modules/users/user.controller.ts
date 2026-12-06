@@ -3,6 +3,12 @@ import { startSession } from 'mongoose';
 import { User } from './user.model.js';
 import { Review } from '../reviews/review.model.js';
 import { AuthenticatedRequest } from '../../middleware/auth.middleware.js';
+import {
+  toPublicUserDto,
+  toPublicUserReferenceDto,
+  toPublicUserSummaryDto,
+  toSelfUserDto,
+} from './user.dto.js';
 
 export async function getMe(
   req: AuthenticatedRequest,
@@ -32,7 +38,7 @@ export async function getMe(
         username,
       });
     }
-    res.json({ user });
+    res.json({ user: toSelfUserDto(user) });
   } catch (err) {
     next(err);
   }
@@ -95,7 +101,7 @@ export async function updateMe(
       await Review.updateMany({ uid }, { $set: reviewUpdate });
     }
 
-    res.json({ user });
+    res.json({ user: toSelfUserDto(user) });
   } catch (err) {
     next(err);
   }
@@ -110,18 +116,17 @@ export async function getUserByUsername(
     const rawUsername = (req.params.username || '') as string;
     const cleanUsername = rawUsername.toLowerCase().replace('@', '').trim();
     const user = await User.findOne({
-      $or: [
-        { username: new RegExp(`^${cleanUsername}$`, 'i') },
-        { uid: cleanUsername },
-      ],
-    }).populate('followers following', 'name username avatar');
+      username: new RegExp(`^${cleanUsername}$`, 'i'),
+    })
+      .select('name username bio avatar cover favoriteGenres followers following')
+      .populate('followers following', 'name username avatar bio');
     if (!user) {
       res
         .status(404)
         .json({ error: { code: 'NOT_FOUND', message: 'User not found.' } });
       return;
     }
-    res.json({ user });
+    res.json({ user: toPublicUserDto(user) });
   } catch (err) {
     next(err);
   }
@@ -142,7 +147,7 @@ export async function searchUsers(
     })
       .limit(20)
       .select('name username avatar bio');
-    res.json({ users });
+    res.json({ users: users.map(toPublicUserSummaryDto) });
   } catch (err) {
     next(err);
   }
@@ -265,7 +270,7 @@ export async function getFollowers(
 ): Promise<void> {
   try {
     const userId = req.params.userId;
-    const user = await User.findById(userId).populate(
+    const user = await User.findById(userId).select('followers').populate(
       'followers',
       'name username avatar bio',
     );
@@ -275,7 +280,7 @@ export async function getFollowers(
       });
       return;
     }
-    res.json({ users: user.followers });
+    res.json({ users: user.followers.map(toPublicUserReferenceDto) });
   } catch (err) {
     next(err);
   }
@@ -288,7 +293,7 @@ export async function getFollowing(
 ): Promise<void> {
   try {
     const userId = req.params.userId;
-    const user = await User.findById(userId).populate(
+    const user = await User.findById(userId).select('following').populate(
       'following',
       'name username avatar bio',
     );
@@ -298,7 +303,7 @@ export async function getFollowing(
       });
       return;
     }
-    res.json({ users: user.following });
+    res.json({ users: user.following.map(toPublicUserReferenceDto) });
   } catch (err) {
     next(err);
   }
