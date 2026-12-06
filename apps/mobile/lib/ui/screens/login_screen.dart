@@ -67,67 +67,92 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            colors: [
+                              FlickColors.lavenderBright.withValues(alpha: 0.5),
+                              FlickColors.lavender.withValues(alpha: 0.1),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                        ),
+                        child: Container(
+                          width: 72,
+                          height: 72,
                           decoration: BoxDecoration(
+                            shape: BoxShape.circle,
                             gradient: const LinearGradient(
                               colors: [
-                                FlickColors.lavenderBright,
-                                FlickColors.lavender
+                                Color(0xFF1E2438),
+                                Color(0xFF121624),
                               ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
                             ),
-                            borderRadius: BorderRadius.circular(15),
                             boxShadow: [
                               BoxShadow(
-                                color:
-                                    FlickColors.lavender.withValues(alpha: 0.3),
-                                blurRadius: 20,
-                                offset: const Offset(0, 8),
+                                color: FlickColors.lavender.withValues(alpha: 0.25),
+                                blurRadius: 24,
+                                offset: const Offset(0, 10),
                               ),
                             ],
                           ),
                           child: const Icon(Icons.movie_filter_rounded,
-                              color: FlickColors.background, size: 26),
+                              color: FlickColors.lavenderBright, size: 36),
                         ),
-                        const SizedBox(width: 12),
-                        RichText(
-                          text: const TextSpan(
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.8,
-                            ),
-                            children: [
-                              TextSpan(
-                                  text: 'Flick',
-                                  style: TextStyle(color: FlickColors.text)),
-                              TextSpan(
-                                  text: 'Rate',
-                                  style: TextStyle(
-                                      color: FlickColors.lavenderBright)),
-                              TextSpan(
-                                  text: '.',
-                                  style: TextStyle(color: FlickColors.mint)),
-                            ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Center(
+                      child: RichText(
+                        text: const TextSpan(
+                          style: TextStyle(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -1.0,
                           ),
+                          children: [
+                            TextSpan(
+                                text: 'Flick',
+                                style: TextStyle(color: FlickColors.text)),
+                            TextSpan(
+                                text: 'Rate',
+                                style: TextStyle(
+                                    color: FlickColors.lavenderBright)),
+                            TextSpan(
+                                text: '.',
+                                style: TextStyle(color: FlickColors.mint)),
+                          ],
                         ),
-                      ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Center(
+                      child: Text(
+                        'Your social cinema universe.',
+                        style: TextStyle(
+                          color: FlickColors.muted,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 36),
                     GlassPanel(
-                      padding: const EdgeInsets.all(24),
-                      radius: 28,
+                      padding: const EdgeInsets.all(28),
+                      radius: 32,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -135,9 +160,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             'Welcome back',
                             style: TextStyle(
                               color: FlickColors.text,
-                              fontSize: 22,
+                              fontSize: 24,
                               fontWeight: FontWeight.w900,
-                              letterSpacing: -0.5,
+                              letterSpacing: -0.6,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -145,7 +170,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             'Log in to sync your watchlist, reviews and verdicts.',
                             style: TextStyle(
                               color: FlickColors.muted,
-                              fontSize: 12,
+                              fontSize: 12.5,
                               height: 1.4,
                             ),
                           ),
@@ -158,7 +183,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 border: Border.all(
                                     color: FlickColors.rose
                                         .withValues(alpha: 0.4)),
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(16),
                               ),
                               child: Row(
                                 children: [
@@ -170,7 +195,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       authState.errorMessage!,
                                       style: const TextStyle(
                                         color: FlickColors.rose,
-                                        fontSize: 11,
+                                        fontSize: 11.5,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -178,20 +203,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 18),
+                            const SizedBox(height: 20),
                           ],
                           TextField(
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
                             textInputAction: TextInputAction.next,
                             style: const TextStyle(
-                                color: FlickColors.text, fontSize: 13),
+                                color: FlickColors.text, fontSize: 13.5),
                             decoration: InputDecoration(
-                              labelText: 'Email',
+                              labelText: 'Email Address',
                               labelStyle: const TextStyle(
-                                  color: FlickColors.muted, fontSize: 12),
+                                  color: FlickColors.muted, fontSize: 12.5),
                               prefixIcon: const Icon(Icons.email_outlined,
-                                  color: FlickColors.lavenderBright, size: 18),
+                                  color: FlickColors.lavenderBright, size: 20),
+                              filled: true,
+                              fillColor: FlickColors.surface2.withValues(alpha: 0.6),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                    color: FlickColors.line.withValues(alpha: 0.4)),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: const BorderSide(
+                                    color: FlickColors.lavender, width: 1.5),
+                              ),
                               errorText: _submitted &&
                                       _emailController.text.trim().isEmpty
                                   ? 'Enter your email'
@@ -205,20 +246,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             textInputAction: TextInputAction.done,
                             onSubmitted: (_) => _login(),
                             style: const TextStyle(
-                                color: FlickColors.text, fontSize: 13),
+                                color: FlickColors.text, fontSize: 13.5),
                             decoration: InputDecoration(
                               labelText: 'Password',
                               labelStyle: const TextStyle(
-                                  color: FlickColors.muted, fontSize: 12),
+                                  color: FlickColors.muted, fontSize: 12.5),
                               prefixIcon: const Icon(Icons.lock_outline_rounded,
-                                  color: FlickColors.lavenderBright, size: 18),
+                                  color: FlickColors.lavenderBright, size: 20),
+                              filled: true,
+                              fillColor: FlickColors.surface2.withValues(alpha: 0.6),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                    color: FlickColors.line.withValues(alpha: 0.4)),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: const BorderSide(
+                                    color: FlickColors.lavender, width: 1.5),
+                              ),
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   _obscurePassword
                                       ? Icons.visibility_outlined
                                       : Icons.visibility_off_outlined,
                                   color: FlickColors.muted,
-                                  size: 18,
+                                  size: 20,
                                 ),
                                 onPressed: () => setState(
                                     () => _obscurePassword = !_obscurePassword),
@@ -229,50 +286,56 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       : null,
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
                           Align(
                             alignment: Alignment.centerRight,
                             child: TextButton(
                               onPressed: _forgotPassword,
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: const Size(50, 30),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
                               child: const Text(
                                 'Forgot password?',
                                 style: TextStyle(
                                   color: FlickColors.lavenderBright,
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 24),
                           SizedBox(
                             width: double.infinity,
-                            height: 48,
+                            height: 52,
                             child: ElevatedButton(
                               onPressed: authState.isLoading ? null : _login,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: FlickColors.lavender,
                                 foregroundColor: FlickColors.background,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(18),
                                 ),
                                 elevation: 0,
+                                shadowColor: Colors.transparent,
                               ),
                               child: authState.isLoading
                                   ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
+                                      width: 22,
+                                      height: 22,
                                       child: CircularProgressIndicator(
-                                        strokeWidth: 2,
+                                        strokeWidth: 2.5,
                                         color: FlickColors.background,
                                       ),
                                     )
                                   : const Text(
                                       'Log In',
                                       style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w900,
-                                        letterSpacing: 0.5,
+                                        letterSpacing: 0.8,
                                       ),
                                     ),
                             ),
@@ -280,14 +343,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 28),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Text(
                           'Don’t have an account?',
                           style:
-                              TextStyle(color: FlickColors.muted, fontSize: 12),
+                              TextStyle(color: FlickColors.muted, fontSize: 13),
                         ),
                         TextButton(
                           onPressed: () {
@@ -301,7 +364,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             'Register',
                             style: TextStyle(
                               color: FlickColors.mint,
-                              fontSize: 12,
+                              fontSize: 13,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
