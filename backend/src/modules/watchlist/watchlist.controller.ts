@@ -1,13 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
 import { WatchlistItem } from './watchlist.model.js';
+import { AuthenticatedRequest } from '../../middleware/auth.middleware.js';
 
 export async function getMyWatchlist(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const uid = (req.headers['x-firebase-uid'] || req.query.uid) as string;
+    const uid = req.user?.uid;
     if (!uid) {
       res.status(401).json({
         error: { code: 'UNAUTHORIZED', message: 'Authentication required.' },
@@ -23,12 +24,12 @@ export async function getMyWatchlist(
 }
 
 export async function addToWatchlist(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const uid = (req.headers['x-firebase-uid'] || req.body.uid) as string;
+    const uid = req.user?.uid;
     const titleId = Number(req.body.titleId);
     if (!uid || !titleId) {
       res.status(400).json({
@@ -51,12 +52,12 @@ export async function addToWatchlist(
 }
 
 export async function removeFromWatchlist(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const uid = req.headers['x-firebase-uid'] as string;
+    const uid = req.user?.uid;
     const titleId = Number(req.params.titleId);
     if (!uid || !titleId) {
       res.status(400).json({

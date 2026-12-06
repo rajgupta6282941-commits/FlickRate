@@ -1,13 +1,15 @@
 import { Request, Response, NextFunction } from 'express';
+import { randomUUID } from 'crypto';
 import { CustomListModel } from './list.model.js';
+import { AuthenticatedRequest } from '../../middleware/auth.middleware.js';
 
 export async function getMyLists(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const uid = (req.headers['x-firebase-uid'] || req.query.uid) as string;
+    const uid = req.user?.uid;
     if (!uid) {
       res.status(401).json({
         error: { code: 'UNAUTHORIZED', message: 'Authentication required.' },
@@ -29,12 +31,12 @@ export async function getMyLists(
 }
 
 export async function upsertList(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const uid = (req.headers['x-firebase-uid'] || req.body.uid) as string;
+    const uid = req.user?.uid;
     const { id, title, description, movieIds } = req.body;
     if (!uid || !title) {
       res.status(400).json({
@@ -45,7 +47,7 @@ export async function upsertList(
       });
       return;
     }
-    const listId = id || String(Date.now());
+    const listId = id || randomUUID();
     const list = await CustomListModel.findOneAndUpdate(
       { uid, listId },
       {
@@ -71,12 +73,12 @@ export async function upsertList(
 }
 
 export async function deleteList(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const uid = req.headers['x-firebase-uid'] as string;
+    const uid = req.user?.uid;
     const listId = req.params.id;
     if (!uid || !listId) {
       res.status(401).json({

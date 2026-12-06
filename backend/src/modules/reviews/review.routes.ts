@@ -6,13 +6,14 @@ import {
   upsertReview,
   deleteReview,
 } from './review.controller.js';
+import { requireAuth } from '../../middleware/auth.middleware.js';
 
 const router = Router();
 
-router.get('/me', getMyReviews);
+router.get('/me', requireAuth, getMyReviews);
 router.get('/title/:titleId', getTitleReviews);
 router.get('/user/:username', getReviewsByUsername);
-router.post('/', upsertReview);
-router.delete('/:titleId', deleteReview);
+router.post('/', requireAuth, upsertReview);
+router.delete('/:titleId', requireAuth, deleteReview);
 
 export default router;

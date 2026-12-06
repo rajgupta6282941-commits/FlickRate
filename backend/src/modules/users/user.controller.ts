@@ -1,14 +1,16 @@
 import { Request, Response, NextFunction } from 'express';
+import { startSession } from 'mongoose';
 import { User } from './user.model.js';
 import { Review } from '../reviews/review.model.js';
+import { AuthenticatedRequest } from '../../middleware/auth.middleware.js';
 
 export async function getMe(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const uid = (req.headers['x-firebase-uid'] || req.query.uid) as string;
+    const uid = req.user?.uid;
     if (!uid) {
       res.status(401).json({
         error: { code: 'UNAUTHORIZED', message: 'Authentication required.' },
@@ -20,9 +22,8 @@ export async function getMe(
       'name username avatar',
     );
     if (!user) {
-      const email = (req.headers['x-firebase-email'] ||
-        'user@flickrate.local') as string;
-      const baseUsername = email.split('@')[0] || 'cinephile';
+      const email = `${uid}@flickrate.local`;
+      const baseUsername = 'user';
       const username = `${baseUsername}_${Math.floor(Math.random() * 9000 + 1000)}`;
       user = await User.create({
         uid,
@@ -38,12 +39,12 @@ export async function getMe(
 }
 
 export async function updateMe(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const uid = (req.headers['x-firebase-uid'] || req.body.uid) as string;
+    const uid = req.user?.uid;
     if (!uid) {
       res.status(401).json({
         error: { code: 'UNAUTHORIZED', message: 'Authentication required.' },
@@ -148,83 +149,111 @@ export async function searchUsers(
 }
 
 export async function followUser(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
+  const session = await startSession();
+  session.startTransaction();
   try {
-    const uid = req.headers['x-firebase-uid'] as string;
+    const uid = req.user?.uid;
     const targetUserId = req.params.userId;
     if (!uid) {
+      await session.endSession();
       res.status(401).json({
         error: { code: 'UNAUTHORIZED', message: 'Authentication required.' },
       });
       return;
     }
-    const currentUser = await User.findOne({ uid });
-    const targetUser = await User.findById(targetUserId);
+    const currentUser = await User.findOne({ uid }).session(session);
+    const targetUser = await User.findById(targetUserId).session(session);
     if (!currentUser || !targetUser) {
+      await session.abortTransaction();
+      await session.endSession();
       res
         .status(404)
         .json({ error: { code: 'NOT_FOUND', message: 'User not found.' } });
       return;
     }
     if (currentUser._id.toString() === targetUser._id.toString()) {
+      await session.abortTransaction();
+      await session.endSession();
       res.status(400).json({
         error: { code: 'INVALID_ACTION', message: 'Cannot follow yourself.' },
       });
       return;
     }
 
-    if (!currentUser.following.includes(targetUser._id)) {
-      currentUser.following.push(targetUser._id);
-      await currentUser.save();
-    }
-    if (!targetUser.followers.includes(currentUser._id)) {
-      targetUser.followers.push(currentUser._id);
-      await targetUser.save();
-    }
-    res.json({ success: true, followingCount: currentUser.following.length });
+    await User.updateOne(
+      { _id: currentUser._id },
+      { $addToSet: { following: targetUser._id } },
+      { session },
+    );
+    await User.updateOne(
+      { _id: targetUser._id },
+      { $addToSet: { followers: currentUser._id } },
+      { session },
+    );
+
+    await session.commitTransaction();
+    await session.endSession();
+
+    const updatedCurrent = await User.findOne({ uid }).select('following');
+    res.json({ success: true, followingCount: updatedCurrent?.following.length ?? 0 });
   } catch (err) {
+    await session.abortTransaction();
+    await session.endSession();
     next(err);
   }
 }
 
 export async function unfollowUser(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
+  const session = await startSession();
+  session.startTransaction();
   try {
-    const uid = req.headers['x-firebase-uid'] as string;
+    const uid = req.user?.uid;
     const targetUserId = req.params.userId;
     if (!uid) {
+      await session.endSession();
       res.status(401).json({
         error: { code: 'UNAUTHORIZED', message: 'Authentication required.' },
       });
       return;
     }
-    const currentUser = await User.findOne({ uid });
-    const targetUser = await User.findById(targetUserId);
+    const currentUser = await User.findOne({ uid }).session(session);
+    const targetUser = await User.findById(targetUserId).session(session);
     if (!currentUser || !targetUser) {
+      await session.abortTransaction();
+      await session.endSession();
       res
         .status(404)
         .json({ error: { code: 'NOT_FOUND', message: 'User not found.' } });
       return;
     }
 
-    currentUser.following = currentUser.following.filter(
-      (id) => id.toString() !== targetUser._id.toString(),
+    await User.updateOne(
+      { _id: currentUser._id },
+      { $pull: { following: targetUser._id } },
+      { session },
     );
-    await currentUser.save();
-
-    targetUser.followers = targetUser.followers.filter(
-      (id) => id.toString() !== currentUser._id.toString(),
+    await User.updateOne(
+      { _id: targetUser._id },
+      { $pull: { followers: currentUser._id } },
+      { session },
     );
-    await targetUser.save();
 
-    res.json({ success: true, followingCount: currentUser.following.length });
+    await session.commitTransaction();
+    await session.endSession();
+
+    const updatedCurrent = await User.findOne({ uid }).select('following');
+    res.json({ success: true, followingCount: updatedCurrent?.following.length ?? 0 });
   } catch (err) {
+    await session.abortTransaction();
+    await session.endSession();
     next(err);
   }
 }

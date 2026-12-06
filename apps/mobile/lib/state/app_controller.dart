@@ -144,7 +144,7 @@ class AppController extends Notifier<AppState> {
 
       try {
         if (apiBaseUrl.isNotEmpty) {
-          final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+          final dio = createAuthenticatedDio();
           final responses = await Future.wait([
             dio.get<Map<String, dynamic>>('/api/v1/watchlist/me',
                 options: Options(headers: {'x-firebase-uid': uid})),
@@ -234,14 +234,12 @@ class AppController extends Notifier<AppState> {
 
     try {
       if (apiBaseUrl.isNotEmpty) {
-        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+        final dio = createAuthenticatedDio();
         if (adding) {
           await dio.post('/api/v1/watchlist',
-              data: {'titleId': titleId},
-              options: Options(headers: {'x-firebase-uid': uid}));
+              data: {'titleId': titleId});
         } else {
-          await dio.delete('/api/v1/watchlist/$titleId',
-              options: Options(headers: {'x-firebase-uid': uid}));
+          await dio.delete('/api/v1/watchlist/$titleId');
         }
       }
     } catch (_) {}
@@ -265,10 +263,9 @@ class AppController extends Notifier<AppState> {
 
     try {
       if (apiBaseUrl.isNotEmpty) {
-        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+        final dio = createAuthenticatedDio();
         await dio.post('/api/v1/lists',
-            data: newList.toJson(),
-            options: Options(headers: {'x-firebase-uid': uid}));
+            data: newList.toJson());
       }
     } catch (_) {}
   }
@@ -285,9 +282,8 @@ class AppController extends Notifier<AppState> {
 
     try {
       if (apiBaseUrl.isNotEmpty) {
-        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
-        await dio.delete('/api/v1/lists/$id',
-            options: Options(headers: {'x-firebase-uid': uid}));
+        final dio = createAuthenticatedDio();
+        await dio.delete('/api/v1/lists/$id');
       }
     } catch (_) {}
   }
@@ -321,10 +317,9 @@ class AppController extends Notifier<AppState> {
 
     try {
       if (apiBaseUrl.isNotEmpty && targetList != null) {
-        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+        final dio = createAuthenticatedDio();
         await dio.post('/api/v1/lists',
-            data: targetList!.toJson(),
-            options: Options(headers: {'x-firebase-uid': uid}));
+            data: targetList!.toJson());
       }
     } catch (_) {}
   }
@@ -341,7 +336,7 @@ class AppController extends Notifier<AppState> {
       final user = FirebaseAuth.instance.currentUser;
       final authState = ref.read(authControllerProvider);
       if (user != null && apiBaseUrl.isNotEmpty) {
-        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+        final dio = createAuthenticatedDio();
         final reviewData = <String, dynamic>{
           'titleId': review.titleId,
           'verdict': review.verdict.code,
@@ -359,9 +354,7 @@ class AppController extends Notifier<AppState> {
           reviewData['username'] = authState.profile!.username;
         }
 
-        await dio.post('/api/v1/reviews',
-            data: reviewData,
-            options: Options(headers: {'x-firebase-uid': user.uid}));
+        await dio.post('/api/v1/reviews', data: reviewData);
       }
     } catch (_) {}
   }
@@ -377,9 +370,8 @@ class AppController extends Notifier<AppState> {
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user != null && apiBaseUrl.isNotEmpty) {
-        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
-        await dio.delete('/api/v1/reviews/$titleId',
-            options: Options(headers: {'x-firebase-uid': user.uid}));
+        final dio = createAuthenticatedDio();
+        await dio.delete('/api/v1/reviews/$titleId');
       }
     } catch (_) {}
   }

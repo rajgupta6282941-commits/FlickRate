@@ -1,14 +1,15 @@
 import { Request, Response, NextFunction } from 'express';
 import { Review } from './review.model.js';
 import { User } from '../users/user.model.js';
+import { AuthenticatedRequest } from '../../middleware/auth.middleware.js';
 
 export async function getMyReviews(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const uid = (req.headers['x-firebase-uid'] || req.query.uid) as string;
+    const uid = req.user?.uid;
     if (!uid) {
       res.status(401).json({
         error: { code: 'UNAUTHORIZED', message: 'Authentication required.' },
@@ -100,12 +101,12 @@ export async function getReviewsByUsername(
 }
 
 export async function upsertReview(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const uid = (req.headers['x-firebase-uid'] || req.body.uid) as string;
+    const uid = req.user?.uid;
     if (!uid) {
       res.status(401).json({
         error: { code: 'UNAUTHORIZED', message: 'Authentication required.' },
@@ -193,12 +194,12 @@ export async function upsertReview(
 }
 
 export async function deleteReview(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const uid = req.headers['x-firebase-uid'] as string;
+    const uid = req.user?.uid;
     const titleId = Number(req.params.titleId);
     if (!uid) {
       res.status(401).json({

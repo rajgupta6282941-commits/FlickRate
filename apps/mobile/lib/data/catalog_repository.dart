@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/movie_title.dart';
@@ -8,14 +9,32 @@ const _env = String.fromEnvironment('FLICKRATE_API_URL',
     defaultValue: 'http://localhost:4000');
 const apiBaseUrl = _env == '' ? 'http://localhost:4000' : _env;
 
+Dio createAuthenticatedDio() {
+  final dio = Dio(BaseOptions(
+    baseUrl: apiBaseUrl,
+    connectTimeout: const Duration(seconds: 5),
+    receiveTimeout: const Duration(seconds: 8),
+    headers: const {'Accept': 'application/json'},
+  ));
+  dio.interceptors.add(InterceptorsWrapper(
+    onRequest: (options, handler) async {
+      try {
+        final user = FirebaseAuth.instance.currentUser;
+        if (user != null) {
+          final token = await user.getIdToken();
+          if (token != null && token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+        }
+      } catch (_) {}
+      return handler.next(options);
+    },
+  ));
+  return dio;
+}
+
 class CatalogRepository {
-  CatalogRepository()
-      : _dio = Dio(BaseOptions(
-          baseUrl: apiBaseUrl,
-          connectTimeout: const Duration(seconds: 5),
-          receiveTimeout: const Duration(seconds: 8),
-          headers: const {'Accept': 'application/json'},
-        ));
+  CatalogRepository() : _dio = createAuthenticatedDio();
 
   final Dio _dio;
 
