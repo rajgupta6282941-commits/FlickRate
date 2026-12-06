@@ -257,3 +257,49 @@ export async function unfollowUser(
     next(err);
   }
 }
+
+export async function getFollowers(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const userId = req.params.userId;
+    const user = await User.findById(userId).populate(
+      'followers',
+      'name username avatar bio',
+    );
+    if (!user) {
+      res.status(404).json({
+        error: { code: 'NOT_FOUND', message: 'User not found.' },
+      });
+      return;
+    }
+    res.json({ users: user.followers });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getFollowing(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const userId = req.params.userId;
+    const user = await User.findById(userId).populate(
+      'following',
+      'name username avatar bio',
+    );
+    if (!user) {
+      res.status(404).json({
+        error: { code: 'NOT_FOUND', message: 'User not found.' },
+      });
+      return;
+    }
+    res.json({ users: user.following });
+  } catch (err) {
+    next(err);
+  }
+}

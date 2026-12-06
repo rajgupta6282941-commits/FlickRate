@@ -236,8 +236,7 @@ class AppController extends Notifier<AppState> {
       if (apiBaseUrl.isNotEmpty) {
         final dio = createAuthenticatedDio();
         if (adding) {
-          await dio.post('/api/v1/watchlist',
-              data: {'titleId': titleId});
+          await dio.post('/api/v1/watchlist', data: {'titleId': titleId});
         } else {
           await dio.delete('/api/v1/watchlist/$titleId');
         }
@@ -264,8 +263,7 @@ class AppController extends Notifier<AppState> {
     try {
       if (apiBaseUrl.isNotEmpty) {
         final dio = createAuthenticatedDio();
-        await dio.post('/api/v1/lists',
-            data: newList.toJson());
+        await dio.post('/api/v1/lists', data: newList.toJson());
       }
     } catch (_) {}
   }
@@ -318,8 +316,7 @@ class AppController extends Notifier<AppState> {
     try {
       if (apiBaseUrl.isNotEmpty && targetList != null) {
         final dio = createAuthenticatedDio();
-        await dio.post('/api/v1/lists',
-            data: targetList!.toJson());
+        await dio.post('/api/v1/lists', data: targetList!.toJson());
       }
     } catch (_) {}
   }
