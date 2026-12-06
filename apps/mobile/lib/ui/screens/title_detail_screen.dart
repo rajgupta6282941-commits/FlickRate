@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/catalog_repository.dart';
@@ -10,7 +10,6 @@ import '../widgets/glass.dart';
 import '../widgets/verdict_badge.dart';
 import '../widgets/flick_image.dart';
 import 'review_composer.dart';
-import 'public_profile_screen.dart';
 
 class TitleDetailScreen extends ConsumerWidget {
   const TitleDetailScreen({required this.movie, super.key});
@@ -290,9 +289,9 @@ class _CommunityReviewsSection extends ConsumerWidget {
         }
         final reviews = snapshot.data ?? [];
         if (reviews.isEmpty) {
-          return GlassPanel(
-            padding: const EdgeInsets.all(17),
-            child: Row(children: const [
+          return const GlassPanel(
+            padding: EdgeInsets.all(17),
+            child: Row(children: [
               Icon(Icons.groups_2_rounded,
                   color: FlickColors.lavenderBright, size: 23),
               SizedBox(width: 12),

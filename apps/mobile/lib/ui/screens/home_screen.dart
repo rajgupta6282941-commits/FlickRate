@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -56,9 +56,12 @@ class HomeScreen extends ConsumerWidget {
           color: FlickColors.lavender,
           backgroundColor: FlickColors.surface,
           onRefresh: () async {
-            await ref.refresh(homeRailsProvider.future);
-            await ref.refresh(homeHeroProvider.future);
-            await ref.refresh(catalogProvider.future);
+            // ignore: unused_result
+            ref.refresh(homeRailsProvider);
+            // ignore: unused_result
+            ref.refresh(homeHeroProvider);
+            // ignore: unused_result
+            ref.refresh(catalogProvider);
           },
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),

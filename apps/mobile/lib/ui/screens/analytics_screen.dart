@@ -1,10 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/sample_titles.dart';
-import '../../models/movie_title.dart';
 import '../../models/review.dart';
 import '../../state/app_controller.dart';
 import '../theme.dart';
@@ -213,20 +212,20 @@ class AnalyticsScreen extends ConsumerWidget {
                                         suffix: '${entry.value}')),
                             ])),
                     const SizedBox(height: 16),
-                    GlassPanel(
-                        padding: const EdgeInsets.all(18),
+                    const GlassPanel(
+                        padding: EdgeInsets.all(18),
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const SectionHeading('Watch party question',
+                              SectionHeading('Watch party question',
                                   subtitle:
                                       'A tiny community pulse — vote locally'),
-                              const Text('Which vibe are you choosing tonight?',
+                              Text('Which vibe are you choosing tonight?',
                                   style: TextStyle(
                                       fontSize: 15,
                                       color: FlickColors.text,
                                       fontWeight: FontWeight.w800)),
-                              const SizedBox(height: 12),
+                              SizedBox(height: 12),
                               _PollOption(
                                   label: 'Mind-bending sci-fi 🌀',
                                   pollId: 101,
@@ -242,8 +241,8 @@ class AnalyticsScreen extends ConsumerWidget {
                                   pollId: 103,
                                   votes: 36,
                                   total: 118),
-                              const SizedBox(height: 7),
-                              const Text(
+                              SizedBox(height: 7),
+                              Text(
                                   'Demo poll · Your choice is stored on this device',
                                   style: TextStyle(
                                       color: FlickColors.muted, fontSize: 9)),

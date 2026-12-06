@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/sample_titles.dart';
@@ -67,7 +67,7 @@ class WatchlistScreen extends ConsumerWidget {
                                           color: FlickColors.muted,
                                           fontSize: 10))
                                 ])),
-                            Text('${movies.length.toString().padLeft(2, '0')}',
+                            Text(movies.length.toString().padLeft(2, '0'),
                                 style: const TextStyle(
                                     color: FlickColors.lavenderBright,
                                     fontWeight: FontWeight.w900,

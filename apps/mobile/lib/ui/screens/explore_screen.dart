@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/catalog_repository.dart';
@@ -185,24 +185,24 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     ]),
                   ]))),
           filtered.isEmpty
-              ? SliverFillRemaining(
+              ? const SliverFillRemaining(
                   hasScrollBody: false,
                   child: Center(
                       child: Padding(
-                          padding: const EdgeInsets.all(28),
+                          padding: EdgeInsets.all(28),
                           child: GlassPanel(
                               child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                const Icon(Icons.search_off_rounded,
+                                Icon(Icons.search_off_rounded,
                                     size: 34, color: FlickColors.lavender),
-                                const SizedBox(height: 12),
-                                const Text('No titles found',
+                                SizedBox(height: 12),
+                                Text('No titles found',
                                     style: TextStyle(
                                         color: FlickColors.text,
                                         fontWeight: FontWeight.w800)),
-                                const SizedBox(height: 6),
-                                const Text(
+                                SizedBox(height: 6),
+                                Text(
                                     'Try another title, genre or keyword.',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(

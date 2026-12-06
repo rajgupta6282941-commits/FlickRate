@@ -90,7 +90,7 @@ class AuthController extends Notifier<AuthState> {
       unawaited(_loadProfile(user));
       return AuthState(firebaseUser: user, isLoading: false);
     } catch (e) {
-      return AuthState(
+      return const AuthState(
         isLoading: false,
         errorMessage:
             'Firebase not configured. Please run flutterfire configure or check README for setup instructions.',

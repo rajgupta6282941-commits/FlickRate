@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/movie_title.dart';
 import '../theme.dart';
@@ -61,22 +61,7 @@ class PosterCard extends StatelessWidget {
       );
 }
 
-class _PosterFallback extends StatelessWidget {
-  const _PosterFallback({this.isLoading = false});
-  final bool isLoading;
 
-  @override
-  Widget build(BuildContext context) => Container(
-        color: FlickColors.surface2,
-        alignment: Alignment.center,
-        child: Icon(
-            isLoading
-                ? Icons.movie_creation_outlined
-                : Icons.local_movies_rounded,
-            color: FlickColors.lavender.withValues(alpha: 0.6),
-            size: 34),
-      );
-}
 
 class _TypePill extends StatelessWidget {
   const _TypePill({required this.label});

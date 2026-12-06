@@ -1,5 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/sample_titles.dart';
@@ -237,9 +236,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                               ),
                                             ],
                                           ),
-                                          child: Row(
+                                          child: const Row(
                                             mainAxisSize: MainAxisSize.min,
-                                            children: const [
+                                            children: [
                                               Icon(Icons.verified_rounded,
                                                   color: Colors.white,
                                                   size: 12),
@@ -298,10 +297,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       ),
                     ),
                     const SizedBox(height: 16),
-                    GlassPanel(
-                      padding: const EdgeInsets.all(13),
+                    const GlassPanel(
+                      padding: EdgeInsets.all(13),
                       radius: 17,
-                      child: Row(children: const [
+                      child: Row(children: [
                         Icon(Icons.cloud_done_rounded,
                             color: FlickColors.mint, size: 17),
                         SizedBox(width: 9),
@@ -400,13 +399,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
               // 2. Reviews Tab
               reviews.isEmpty
-                  ? Center(
+                  ? const Center(
                       child: Padding(
-                        padding: const EdgeInsets.all(28),
+                        padding: EdgeInsets.all(28),
                         child: GlassPanel(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
-                            children: const [
+                            children: [
                               Icon(Icons.rate_review_outlined,
                                   size: 34, color: FlickColors.lavender),
                               SizedBox(height: 12),
@@ -434,13 +433,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
               // 3. Watchlist Tab
               state.watchlistIds.isEmpty
-                  ? Center(
+                  ? const Center(
                       child: Padding(
-                        padding: const EdgeInsets.all(28),
+                        padding: EdgeInsets.all(28),
                         child: GlassPanel(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
-                            children: const [
+                            children: [
                               Icon(Icons.bookmark_border_rounded,
                                   size: 34, color: FlickColors.lavender),
                               SizedBox(height: 12),
