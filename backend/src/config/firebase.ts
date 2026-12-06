@@ -1,15 +1,7 @@
-import admin from 'firebase-admin';
+import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 
-const adminApp = admin as any;
+const defaultApp = getApps().find((app) => app.name === '[DEFAULT]')
+  ?? initializeApp({ credential: applicationDefault() });
 
-if (!adminApp.apps.length) {
-  try {
-    adminApp.initializeApp({
-      credential: adminApp.credential.applicationDefault(),
-    });
-  } catch (error) {
-    adminApp.initializeApp();
-  }
-}
-
-export const firebaseAdmin = admin;
+export const firebaseAdmin = getAuth(defaultApp);

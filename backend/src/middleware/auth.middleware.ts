@@ -35,7 +35,7 @@ export async function requireAuth(
       return;
     }
 
-    const decodedToken = await (firebaseAdmin as any).auth().verifyIdToken(token);
+    const decodedToken = await firebaseAdmin.verifyIdToken(token);
     req.user = { uid: decodedToken.uid };
     next();
   } catch (err) {

@@ -24,6 +24,12 @@ npm run dev
 
 Health check: `http://localhost:4000/api/v1/health`
 
+## Production environment
+
+Firebase Admin uses Application Default Credentials. On Render, provide the service-account JSON as a secret file and set `GOOGLE_APPLICATION_CREDENTIALS` to that file's path. Do not commit the file or put its contents in source code. Without usable credentials, the API can start, but Firebase ID-token verification cannot succeed.
+
+`NODE_ENV` should be `production` on the deployed service. `MONGODB_URI` enables MongoDB persistence; without it, the API starts with persistence disabled. `PORT` is supplied by Render.
+
 Endpoints:
 
 - `GET /api/v1/catalog/trending`
