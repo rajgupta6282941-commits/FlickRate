@@ -3,7 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/catalog_repository.dart';
-import '../../data/sample_titles.dart';
+import '../../data/provider_api_repository.dart';
 import '../../models/movie_title.dart';
 import '../../state/app_controller.dart';
 import '../theme.dart';
@@ -24,12 +24,14 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(catalogProvider);
-    final homeRails = ref.watch(homeRailsProvider).value ?? {};
-    final homeHero = ref.watch(homeHeroProvider).value;
+    final homeRailsState = ref.watch(homeRailsProvider);
+    final homeHeroState = ref.watch(homeHeroProvider);
+    final homeRails = homeRailsState.value ?? {};
+    final homeHero = homeHeroState.value;
     final appState = ref.watch(appControllerProvider);
 
     final trendingMovies =
-        homeRails['trending_movies'] ?? (catalog.value ?? sampleTitles);
+        homeRails['trending_movies'] ?? (catalog.value ?? []);
     final popularMovies = homeRails['popular_movies'] ??
         ref.watch(popularMoviesProvider).value ??
         [];
@@ -43,11 +45,23 @@ class HomeScreen extends ConsumerWidget {
     final thrillerMovies = homeRails['thriller_movies'] ?? [];
     final comedyMovies = homeRails['comedy_movies'] ?? [];
     final topRated = ref.watch(topRatedMoviesProvider).value ?? [];
-    final trendingTv = ref.watch(trendingTvProvider).value ?? [];
+    final trendingTv =
+        homeRails['trending_tv'] ?? ref.watch(trendingTvProvider).value ?? [];
 
-    final fallbackMovie = catalog.value?.first ?? sampleTitles.first;
-    final featuredMovie = homeHero ??
-        (trendingMovies.isNotEmpty ? trendingMovies.first : fallbackMovie);
+    final featuredMovie =
+        homeHero ?? (trendingMovies.isNotEmpty ? trendingMovies.first : null);
+    final hasAnyTitles = [
+      ...trendingMovies,
+      ...popularMovies,
+      ...popularTv,
+      ...newReleases,
+      ...actionMovies,
+      ...scifiMovies,
+      ...thrillerMovies,
+      ...comedyMovies,
+      ...topRated,
+      ...trendingTv,
+    ].isNotEmpty;
 
     return AmbientBackground(
       child: SafeArea(
@@ -75,13 +89,64 @@ class HomeScreen extends ConsumerWidget {
                 sliver: SliverToBoxAdapter(
                     child: _Greeting(reviewCount: appState.reviews.length)),
               ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                sliver: SliverToBoxAdapter(
-                    child: _FeaturedCard(
-                        movie: featuredMovie,
-                        onTap: () => _openTitle(context, featuredMovie))),
-              ),
+              if (featuredMovie != null)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  sliver: SliverToBoxAdapter(
+                      child: _FeaturedCard(
+                          movie: featuredMovie,
+                          onTap: () => _openTitle(context, featuredMovie))),
+                ),
+              if (!hasAnyTitles && homeRailsState.isLoading)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: FlickColors.lavender,
+                    ),
+                  ),
+                ),
+              if (!hasAnyTitles && homeRailsState.hasError)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: GlassPanel(
+                        child: Text(
+                          providerApiErrorMessage(homeRailsState.error!),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: FlickColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (!hasAnyTitles &&
+                  !homeRailsState.isLoading &&
+                  !homeRailsState.hasError)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: GlassPanel(
+                        child: Text(
+                          'No titles are available right now. Refresh to try again.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: FlickColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
                 sliver: SliverToBoxAdapter(
@@ -93,7 +158,7 @@ class HomeScreen extends ConsumerWidget {
                   sliver: SliverToBoxAdapter(
                     child: _TitleRail(
                       title: 'Trending this week',
-                      subtitle: 'Live curated catalog from FrameXTV',
+                      subtitle: 'Live catalogue with provider attribution',
                       items: trendingMovies,
                       onTap: (movie) => _openTitle(context, movie),
                     ),
@@ -224,7 +289,9 @@ class HomeScreen extends ConsumerWidget {
                 sliver: SliverToBoxAdapter(
                     child: _YourReviewsCard(
                         count: appState.reviews.length,
-                        onTap: () => _openTitle(context, featuredMovie))),
+                        onTap: featuredMovie == null
+                            ? onExplore
+                            : () => _openTitle(context, featuredMovie))),
               ),
             ],
           ),

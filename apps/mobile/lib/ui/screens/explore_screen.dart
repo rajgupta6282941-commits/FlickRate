@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/catalog_repository.dart';
-import '../../data/sample_titles.dart';
+import '../../data/provider_api_repository.dart';
 import '../../models/movie_title.dart';
 import '../../state/app_controller.dart';
 import '../theme.dart';
@@ -26,6 +26,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   String _filter = 'All';
   List<MovieTitle>? _remoteResults;
   bool _searching = false;
+  String? _searchError;
 
   @override
   void dispose() {
@@ -38,17 +39,22 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     setState(() {
       _query = value.trim();
       _remoteResults = null;
+      _searchError = null;
+      _searching = value.trim().isNotEmpty;
     });
     _debounce?.cancel();
     if (value.trim().isEmpty) return;
     _debounce = Timer(const Duration(milliseconds: 380), () async {
-      setState(() => _searching = true);
-      final results = await CatalogRepository().search(value);
-      if (!mounted) return;
-      setState(() {
-        _remoteResults = results;
-        _searching = false;
-      });
+      try {
+        final results = await ref.read(catalogRepositoryProvider).search(value);
+        if (!mounted) return;
+        setState(() => _remoteResults = results);
+      } catch (error) {
+        if (!mounted) return;
+        setState(() => _searchError = providerApiErrorMessage(error));
+      } finally {
+        if (mounted) setState(() => _searching = false);
+      }
     });
   }
 
@@ -67,10 +73,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     final catalog = ref.watch(catalogProvider);
-    final base = _query.isNotEmpty
-        ? (_remoteResults ?? sampleTitles)
-        : (catalog.value ?? sampleTitles);
+    final base =
+        _query.isNotEmpty ? (_remoteResults ?? []) : (catalog.value ?? []);
     final filtered = base.where((movie) => _matchesFilter(movie)).toList();
+    final loading = _query.isNotEmpty
+        ? _searching && _remoteResults == null && _searchError == null
+        : catalog.isLoading && catalog.value == null;
+    final error = _query.isNotEmpty
+        ? _searchError
+        : catalog.hasError && catalog.value == null
+            ? providerApiErrorMessage(catalog.error!)
+            : null;
     final width = MediaQuery.sizeOf(context).width;
     final columns = width > 900
         ? 6
@@ -184,51 +197,99 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                 color: FlickColors.muted, fontSize: 10))
                     ]),
                   ]))),
-          filtered.isEmpty
+          loading
               ? const SliverFillRemaining(
                   hasScrollBody: false,
                   child: Center(
-                      child: Padding(
-                          padding: EdgeInsets.all(28),
-                          child: GlassPanel(
-                              child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                Icon(Icons.search_off_rounded,
-                                    size: 34, color: FlickColors.lavender),
-                                SizedBox(height: 12),
-                                Text('No titles found',
-                                    style: TextStyle(
-                                        color: FlickColors.text,
-                                        fontWeight: FontWeight.w800)),
-                                SizedBox(height: 6),
-                                Text(
-                                    'Try another title, genre or keyword.',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                        color: FlickColors.muted, fontSize: 12))
-                              ])))))
-              : SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 140),
-                  sliver: SliverGrid(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 16,
-                        childAspectRatio: 0.58),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) => PosterCard(
-                        movie: filtered[index],
-                        width: double.infinity,
-                        onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    TitleDetailScreen(movie: filtered[index]))),
-                      ),
-                      childCount: filtered.length,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: FlickColors.lavender,
                     ),
                   ),
-                ),
+                )
+              : error != null
+                  ? SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(28),
+                          child: GlassPanel(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  error,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: FlickColors.muted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                TextButton(
+                                  onPressed: () {
+                                    if (_query.isEmpty) {
+                                      ref.invalidate(catalogProvider);
+                                    } else {
+                                      _onSearchChanged(_query);
+                                    }
+                                  },
+                                  child: const Text('Try again'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  : filtered.isEmpty
+                      ? const SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(
+                              child: Padding(
+                                  padding: EdgeInsets.all(28),
+                                  child: GlassPanel(
+                                      child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                        Icon(Icons.search_off_rounded,
+                                            size: 34,
+                                            color: FlickColors.lavender),
+                                        SizedBox(height: 12),
+                                        Text('No titles found',
+                                            style: TextStyle(
+                                                color: FlickColors.text,
+                                                fontWeight: FontWeight.w800)),
+                                        SizedBox(height: 6),
+                                        Text(
+                                            'Try another title, genre or keyword.',
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                                color: FlickColors.muted,
+                                                fontSize: 12))
+                                      ])))))
+                      : SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 140),
+                          sliver: SliverGrid(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: columns,
+                                    crossAxisSpacing: 12,
+                                    mainAxisSpacing: 16,
+                                    childAspectRatio: 0.58),
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) => PosterCard(
+                                movie: filtered[index],
+                                width: double.infinity,
+                                onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                        builder: (_) => TitleDetailScreen(
+                                            movie: filtered[index]))),
+                              ),
+                              childCount: filtered.length,
+                            ),
+                          ),
+                        ),
         ]),
       ),
     );

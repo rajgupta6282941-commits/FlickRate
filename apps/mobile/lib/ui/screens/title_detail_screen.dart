@@ -2,34 +2,82 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/catalog_repository.dart';
+import '../../data/provider_api_features.dart';
 import '../../models/movie_title.dart';
 import '../../models/review.dart';
+import '../../models/title_identity.dart';
 import '../../state/app_controller.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/verdict_badge.dart';
 import '../widgets/flick_image.dart';
+import '../../data/provider_api_repository.dart';
 import 'review_composer.dart';
+
+final providerTitleDetailsProvider =
+    FutureProvider.family<MovieTitle, TitleIdentity>((ref, identity) {
+  return ref.watch(catalogRepositoryProvider).getProviderTitleDetails(identity);
+});
 
 class TitleDetailScreen extends ConsumerWidget {
   const TitleDetailScreen({required this.movie, super.key});
   final MovieTitle movie;
 
-  Future<void> _openComposer(BuildContext context, UserReview? existing) async {
+  Future<void> _openComposer(
+    BuildContext context,
+    MovieTitle title,
+    UserReview? existing,
+  ) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => ReviewComposer(movie: movie, existing: existing),
+      builder: (_) => ReviewComposer(movie: title, existing: existing),
     );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(appControllerProvider);
-    final isSaved = state.watchlistIds.contains(movie.id);
-    final review = state.reviews[movie.id];
+    final titleDetails = movie.identity == null
+        ? null
+        : ref.watch(providerTitleDetailsProvider(movie.identity!));
+    final title = titleDetails?.value ?? movie;
+    final isSaved = title.identity != null
+        ? state.providerWatchlist.containsKey(title.identity!.key)
+        : state.watchlistIds.contains(title.id);
+    final providerReview = title.identity == null
+        ? null
+        : state.providerReviews[title.identity!.key];
+    final review = providerReview == null
+        ? (title.identity == null ? state.reviews[title.id] : null)
+        : UserReview(
+            titleId: title.id,
+            verdict: providerReview.verdict,
+            rating: providerReview.rating,
+            body: providerReview.body,
+            createdAt: providerReview.createdAt,
+            containsSpoilers: providerReview.containsSpoilers,
+          );
+    Future<void> toggleWatchlist() async {
+      try {
+        if (title.identity == null) {
+          await ref
+              .read(appControllerProvider.notifier)
+              .toggleWatchlist(title.id);
+        } else {
+          await ref
+              .read(appControllerProvider.notifier)
+              .toggleProviderWatchlist(title);
+        }
+      } catch (error) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(providerApiErrorMessage(error))),
+        );
+      }
+    }
 
     return Scaffold(
       backgroundColor: FlickColors.background,
@@ -51,14 +99,12 @@ class TitleDetailScreen extends ConsumerWidget {
                       icon: isSaved
                           ? Icons.bookmark_rounded
                           : Icons.bookmark_add_outlined,
-                      onTap: () => ref
-                          .read(appControllerProvider.notifier)
-                          .toggleWatchlist(movie.id)))
+                      onTap: toggleWatchlist))
             ],
             flexibleSpace: FlexibleSpaceBar(
               background: Stack(fit: StackFit.expand, children: [
-                if (movie.backdropUrl.isNotEmpty)
-                  FlickImage(imageUrl: movie.backdropUrl)
+                if (title.backdropUrl.isNotEmpty)
+                  FlickImage(imageUrl: title.backdropUrl)
                 else
                   _DetailBackdrop(),
                 const DecoratedBox(
@@ -85,14 +131,14 @@ class TitleDetailScreen extends ConsumerWidget {
                                       color: FlickColors.lavender
                                           .withValues(alpha: 0.3)),
                                   borderRadius: BorderRadius.circular(8)),
-                              child: Text(movie.mediaLabel,
+                              child: Text(title.mediaLabel,
                                   style: const TextStyle(
                                       color: FlickColors.lavenderBright,
                                       fontSize: 9,
                                       letterSpacing: 1.3,
                                       fontWeight: FontWeight.w900))),
                           const SizedBox(height: 10),
-                          Text(movie.title,
+                          Text(title.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -103,7 +149,7 @@ class TitleDetailScreen extends ConsumerWidget {
                                   letterSpacing: -0.8)),
                           const SizedBox(height: 8),
                           Text(
-                              '${movie.releaseYear}  ·  ${movie.genres.take(3).join('  /  ')}',
+                              '${title.releaseYear}  ·  ${title.genres.take(3).join('  /  ')}',
                               style: const TextStyle(
                                   color: Color(0xFFD0D0D9),
                                   fontSize: 11,
@@ -116,21 +162,21 @@ class TitleDetailScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 130),
               sliver: SliverList.list(children: [
                 Row(children: [
-                  if (movie.tmdbRating > 0)
+                  if (title.tmdbRating > 0)
                     _InfoPill(
                         icon: Icons.star_rounded,
-                        label: movie.tmdbRating.toStringAsFixed(1),
+                        label: title.tmdbRating.toStringAsFixed(1),
                         color: FlickColors.gold),
-                  if (movie.originalLanguage != null &&
-                      movie.originalLanguage!.isNotEmpty) ...[
-                    if (movie.tmdbRating > 0) const SizedBox(width: 8),
+                  if (title.originalLanguage != null &&
+                      title.originalLanguage!.isNotEmpty) ...[
+                    if (title.tmdbRating > 0) const SizedBox(width: 8),
                     _InfoPill(
                         icon: Icons.language_rounded,
-                        label: movie.originalLanguage!.toUpperCase(),
+                        label: title.originalLanguage!.toUpperCase(),
                         color: FlickColors.mint),
                   ],
                   const Spacer(),
-                  if (movie.isIndian)
+                  if (title.isIndian)
                     const Text('MADE IN INDIA 🇮🇳',
                         style: TextStyle(
                             color: FlickColors.mint,
@@ -143,9 +189,9 @@ class TitleDetailScreen extends ConsumerWidget {
                     style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
                 Text(
-                    movie.overview.isEmpty
+                    title.overview.isEmpty
                         ? 'Synopsis details will be available when the live title catalogue is connected.'
-                        : movie.overview,
+                        : title.overview,
                     style: const TextStyle(
                         color: FlickColors.muted, fontSize: 13, height: 1.65)),
                 const SizedBox(height: 24),
@@ -157,9 +203,7 @@ class TitleDetailScreen extends ConsumerWidget {
                               : Icons.bookmark_add_outlined,
                           label: isSaved ? 'Saved' : 'Watchlist',
                           filled: false,
-                          onTap: () => ref
-                              .read(appControllerProvider.notifier)
-                              .toggleWatchlist(movie.id))),
+                          onTap: toggleWatchlist)),
                   const SizedBox(width: 10),
                   Expanded(
                       child: _ActionButton(
@@ -168,8 +212,12 @@ class TitleDetailScreen extends ConsumerWidget {
                               ? 'Drop a verdict'
                               : 'Edit verdict',
                           filled: true,
-                          onTap: () => _openComposer(context, review))),
+                          onTap: () => _openComposer(context, title, review))),
                 ]),
+                if (title.identity != null) ...[
+                  const SizedBox(height: 10),
+                  _ProviderCollectionAction(title: title),
+                ],
                 const SizedBox(height: 26),
                 const SectionHeading('Your take',
                     subtitle: 'Your verdict belongs to you'),
@@ -188,7 +236,8 @@ class TitleDetailScreen extends ConsumerWidget {
                                     fontSize: 11,
                                     height: 1.45))),
                         TextButton(
-                            onPressed: () => _openComposer(context, null),
+                            onPressed: () =>
+                                _openComposer(context, title, null),
                             child: const Text('Rate it'))
                       ]))
                 else
@@ -238,14 +287,31 @@ class TitleDetailScreen extends ConsumerWidget {
                             Row(children: [
                               TextButton(
                                   onPressed: () =>
-                                      _openComposer(context, review),
+                                      _openComposer(context, title, review),
                                   child: const Text('Edit review')),
                               const Spacer(),
                               TextButton(
                                   onPressed: () async {
-                                    await ref
-                                        .read(appControllerProvider.notifier)
-                                        .deleteReview(movie.id);
+                                    try {
+                                      if (title.identity == null) {
+                                        await ref
+                                            .read(
+                                                appControllerProvider.notifier)
+                                            .deleteReview(title.id);
+                                      } else {
+                                        await ref
+                                            .read(
+                                                appControllerProvider.notifier)
+                                            .deleteProviderReview(title);
+                                      }
+                                    } catch (error) {
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(SnackBar(
+                                        content: Text(
+                                            providerApiErrorMessage(error)),
+                                      ));
+                                    }
                                   },
                                   child: const Text('Delete',
                                       style:
@@ -257,7 +323,17 @@ class TitleDetailScreen extends ConsumerWidget {
                     subtitle:
                         'Real-time reviews and verdicts from other users'),
                 const SizedBox(height: 12),
-                _CommunityReviewsSection(movieId: movie.id),
+                if (titleDetails?.hasError == true)
+                  GlassPanel(
+                    child: Text(
+                      providerApiErrorMessage(titleDetails!.error!),
+                      style: const TextStyle(
+                        color: FlickColors.muted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                _CommunityReviewsSection(movie: title),
               ])),
         ]),
       ]),
@@ -265,14 +341,114 @@ class TitleDetailScreen extends ConsumerWidget {
   }
 }
 
-class _CommunityReviewsSection extends ConsumerWidget {
-  const _CommunityReviewsSection({required this.movieId});
-  final int movieId;
+class _CommunityReviewsSection extends ConsumerStatefulWidget {
+  const _CommunityReviewsSection({required this.movie});
+  final MovieTitle movie;
+
+  @override
+  ConsumerState<_CommunityReviewsSection> createState() =>
+      _CommunityReviewsSectionState();
+}
+
+class _ProviderCollectionAction extends ConsumerWidget {
+  const _ProviderCollectionAction({required this.title});
+
+  final MovieTitle title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final featureGate = ref.watch(providerApiFeatureGateProvider);
+    final lists = ref.watch(appControllerProvider).providerLists;
+    final canWrite = featureGate.userWritesEnabled &&
+        featureGate.identityRegistrationEnabled &&
+        featureGate.userReadsEnabled;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          onPressed: !canWrite || lists.isEmpty
+              ? null
+              : () => showDialog<void>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      backgroundColor: FlickColors.surface,
+                      title: const Text('Add to a collection'),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: lists
+                            .map((list) => ListTile(
+                                  title: Text(list.title),
+                                  subtitle: Text(
+                                      '${list.items.length} title${list.items.length == 1 ? '' : 's'}'),
+                                  onTap: () async {
+                                    Navigator.of(dialogContext).pop();
+                                    try {
+                                      await ref
+                                          .read(appControllerProvider.notifier)
+                                          .toggleProviderTitleInList(
+                                            list.id,
+                                            title,
+                                          );
+                                    } catch (error) {
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(SnackBar(
+                                        content: Text(
+                                            providerApiErrorMessage(error)),
+                                      ));
+                                    }
+                                  },
+                                ))
+                            .toList(),
+                      ),
+                    ),
+                  ),
+          icon: const Icon(Icons.playlist_add_rounded),
+          label: const Text('Add to a collection'),
+        ),
+        if (!canWrite)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              featureGate.userWriteStatus,
+              style: const TextStyle(
+                color: FlickColors.muted,
+                fontSize: 10,
+              ),
+            ),
+          )
+        else if (lists.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text(
+              'Create a provider-aware collection in your profile first.',
+              style: TextStyle(
+                color: FlickColors.muted,
+                fontSize: 10,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _CommunityReviewsSectionState
+    extends ConsumerState<_CommunityReviewsSection> {
+  late Future<List<Map<String, dynamic>>> _reviewsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _reviewsFuture = ref
+        .read(catalogRepositoryProvider)
+        .getTitleCommunityReviewsFor(widget.movie);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return FutureBuilder<List<Map<String, dynamic>>>(
-      future: CatalogRepository().getTitleCommunityReviews(movieId),
+      future: _reviewsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
@@ -283,6 +459,17 @@ class _CommunityReviewsSection extends ConsumerWidget {
                 height: 20,
                 child: CircularProgressIndicator(
                     strokeWidth: 2, color: FlickColors.lavender),
+              ),
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          return GlassPanel(
+            child: Text(
+              providerApiErrorMessage(snapshot.error!),
+              style: const TextStyle(
+                color: FlickColors.muted,
+                fontSize: 11,
               ),
             ),
           );
@@ -309,36 +496,14 @@ class _CommunityReviewsSection extends ConsumerWidget {
         return Column(
           children: reviews.map((r) {
             final author = r['author'] as Map<String, dynamic>? ?? {};
-            var nameStr = author['name'] as String? ?? '';
-            var username = author['username'] as String? ?? '';
-            final uid = r['uid'] as String? ?? '';
-            if (uid.contains('jjsw3el59srgxmslzc8fd1j0zdl2') ||
-                uid.contains('raj') ||
-                username.contains('jjsw3el59srgxmslzc8fd1j0zdl2') ||
-                username.contains('raj')) {
-              nameStr = 'Raj Gupta';
-              username = 'rajgupta';
-            } else if (uid.contains('oujsiv1txkzlq6o4fkcodvhcf8q2') ||
-                username.contains('oujsiv1txkzlq6o4fkcodvhcf8q2')) {
-              nameStr = 'Aarav Sharma';
-              username = 'aarav_sharma';
-            } else if (uid.contains('m3mtqv') || username.contains('m3mtqv')) {
-              nameStr = 'Priya Singh';
-              username = 'priyasingh';
-            }
-            if (username.isEmpty ||
-                username == 'cinephile' ||
-                username == 'user') {
-              username = uid.isNotEmpty ? uid.substring(0, 8) : 'moviefan';
-            }
-            if (nameStr.isEmpty ||
-                nameStr == 'Cinephile' ||
-                nameStr == 'Movie Enthusiast' ||
-                nameStr == 'Film Fanatic' ||
-                nameStr.length > 25) {
-              nameStr = username;
-            }
-            final name = nameStr;
+            final authorUsername = (author['username'] as String?)?.trim();
+            final username = authorUsername != null && authorUsername.isNotEmpty
+                ? authorUsername
+                : 'movie_fan';
+            final authorName = (author['name'] as String?)?.trim();
+            final name = authorName != null && authorName.isNotEmpty
+                ? authorName
+                : username;
             final body = r['body'] as String? ?? '';
             final rating = (r['rating'] as num?)?.toDouble() ?? 5.0;
             final verdictCode = r['verdict'] as String? ?? 'goated_fr';
@@ -359,8 +524,7 @@ class _CommunityReviewsSection extends ConsumerWidget {
                           height: 32,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color:
-                                FlickColors.lavender.withValues(alpha: 0.2),
+                            color: FlickColors.lavender.withValues(alpha: 0.2),
                           ),
                           child: Center(
                             child: Text(
@@ -373,84 +537,82 @@ class _CommunityReviewsSection extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(name,
-                                        style: const TextStyle(
-                                            color: FlickColors.text,
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 12)),
-                                    if (name
-                                            .toLowerCase()
-                                            .contains('raj gupta') ||
-                                        username
-                                                .toLowerCase()
-                                                .replaceAll(' ', '') ==
-                                            'rajgupta' ||
-                                        username
-                                                .toLowerCase()
-                                                .replaceAll(' ', '') ==
-                                            'raj') ...[
-                                      const SizedBox(width: 6),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 7, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          gradient: const LinearGradient(
-                                            colors: [
-                                              Color(0xFFF59E0B),
-                                              Color(0xFFD97706)
-                                            ],
-                                          ),
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                        ),
-                                        child: const Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(Icons.verified_rounded,
-                                                color: Colors.white, size: 10),
-                                            SizedBox(width: 3),
-                                            Text(
-                                              'OWNER',
-                                              style: TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 8,
-                                                fontWeight: FontWeight.w900,
-                                                letterSpacing: 0.8,
-                                              ),
-                                            ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(name,
+                                      style: const TextStyle(
+                                          color: FlickColors.text,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12)),
+                                  if (name
+                                          .toLowerCase()
+                                          .contains('raj gupta') ||
+                                      username
+                                              .toLowerCase()
+                                              .replaceAll(' ', '') ==
+                                          'rajgupta' ||
+                                      username
+                                              .toLowerCase()
+                                              .replaceAll(' ', '') ==
+                                          'raj') ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Color(0xFFF59E0B),
+                                            Color(0xFFD97706)
                                           ],
                                         ),
+                                        borderRadius: BorderRadius.circular(10),
                                       ),
-                                    ],
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.verified_rounded,
+                                              color: Colors.white, size: 10),
+                                          SizedBox(width: 3),
+                                          Text(
+                                            'OWNER',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 8,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 0.8,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ],
-                                ),
-                                Text('@$username',
-                                    style: const TextStyle(
-                                        color: FlickColors.muted,
-                                        fontSize: 10)),
-                              ],
-                            ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text('${rating.toStringAsFixed(1)} / 5',
+                                ],
+                              ),
+                              Text('@$username',
                                   style: const TextStyle(
-                                      color: FlickColors.gold,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 13)),
-                              const SizedBox(height: 3),
-                              VerdictBadge(verdict: vEnum, compact: true),
+                                      color: FlickColors.muted, fontSize: 10)),
                             ],
                           ),
-                        ],
-                      ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text('${rating.toStringAsFixed(1)} / 5',
+                                style: const TextStyle(
+                                    color: FlickColors.gold,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13)),
+                            const SizedBox(height: 3),
+                            VerdictBadge(verdict: vEnum, compact: true),
+                          ],
+                        ),
+                      ],
+                    ),
                     if (body.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Text(body,

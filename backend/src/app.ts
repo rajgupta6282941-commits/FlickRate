@@ -7,10 +7,14 @@ import { ZodError } from 'zod';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import catalogRoutes from './routes/catalog.routes.js';
+import catalogV2Routes from './modules/catalog/catalog-v2.routes.js';
 import userRoutes from './modules/users/user.routes.js';
 import reviewRoutes from './modules/reviews/review.routes.js';
+import providerReviewV2Routes from './modules/reviews/provider-review-v2.routes.js';
 import watchlistRoutes from './modules/watchlist/watchlist.routes.js';
+import providerWatchlistV2Routes from './modules/watchlist/provider-watchlist-v2.routes.js';
 import listRoutes from './modules/lists/list.routes.js';
+import providerListV2Routes from './modules/lists/provider-list-v2.routes.js';
 import { TmdbRequestError, TmdbUnavailableError } from './services/tmdb.service.js';
 
 export const app = express();
@@ -85,14 +89,18 @@ app.use('/api', catalogRoutes);
 app.use('/api/v1', catalogRoutes);
 app.use('/api/catalog', catalogRoutes);
 app.use('/api/v1/catalog', catalogRoutes);
+app.use('/api/v2/catalog', catalogV2Routes);
 app.use('/api/users', userRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/v1/reviews', reviewRoutes);
+app.use('/api/v2/reviews', providerReviewV2Routes);
 app.use('/api/watchlist', watchlistRoutes);
 app.use('/api/v1/watchlist', watchlistRoutes);
+app.use('/api/v2/watchlist', providerWatchlistV2Routes);
 app.use('/api/lists', listRoutes);
 app.use('/api/v1/lists', listRoutes);
+app.use('/api/v2/lists', providerListV2Routes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'The requested endpoint does not exist.' } });

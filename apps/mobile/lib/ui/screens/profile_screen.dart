@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/sample_titles.dart';
+import '../../data/catalog_repository.dart';
+import '../../data/provider_api_features.dart';
+import '../../data/provider_api_repository.dart';
 import '../../models/movie_title.dart';
+import '../../models/provider_user_data.dart';
 import '../../models/review.dart';
 import '../../state/app_controller.dart';
 import '../../state/auth_controller.dart';
@@ -40,7 +43,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
     super.dispose();
   }
 
-  void _showCreateListDialog(BuildContext context, WidgetRef ref) {
+  void _showCreateListDialog(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool providerAware,
+  }) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -76,14 +83,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           ElevatedButton(
             onPressed: () async {
               if (_newListController.text.trim().isNotEmpty) {
-                await ref.read(appControllerProvider.notifier).createCustomList(
+                try {
+                  final controller = ref.read(appControllerProvider.notifier);
+                  if (providerAware) {
+                    await controller.createProviderList(
                       _newListController.text.trim(),
                       _newListDescController.text.trim(),
                     );
-                _newListController.clear();
-                _newListDescController.clear();
-                if (!context.mounted) return;
-                Navigator.of(context).pop();
+                  } else {
+                    await controller.createCustomList(
+                      _newListController.text.trim(),
+                      _newListDescController.text.trim(),
+                    );
+                  }
+                  _newListController.clear();
+                  _newListDescController.clear();
+                  if (!context.mounted) return;
+                  Navigator.of(context).pop();
+                } catch (error) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(providerApiErrorMessage(error))),
+                  );
+                }
               }
             },
             style:
@@ -101,6 +123,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(appControllerProvider);
+    final featureGate = ref.watch(providerApiFeatureGateProvider);
     final authState = ref.watch(authControllerProvider);
     final profile = authState.profile;
     final displayName = profile?.name ??
@@ -115,13 +138,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
     final reviews = state.reviews.values.toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    final catalog = ref.watch(catalogProvider).value ?? sampleTitles;
-    final avg = reviews.isEmpty
+    final providerReviews = state.providerReviews.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final reviewCount = reviews.length + providerReviews.length;
+    final allReviewRatings = [
+      ...reviews.map((review) => review.rating),
+      ...providerReviews.map((review) => review.rating),
+    ];
+    final catalog = ref.watch(catalogProvider).value ?? const <MovieTitle>[];
+    final avg = allReviewRatings.isEmpty
         ? 0.0
-        : reviews.map((r) => r.rating).reduce((a, b) => a + b) / reviews.length;
+        : allReviewRatings.reduce((a, b) => a + b) / allReviewRatings.length;
 
-    final moviesWatched = reviews.length;
-    final savedCount = state.watchlistIds.length;
+    final moviesWatched = reviewCount;
+    final savedCount =
+        state.watchlistIds.length + state.providerWatchlist.length;
     final customLists = state.customLists;
 
     return AmbientBackground(
@@ -155,9 +186,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                         ),
                         IconButton(
                           tooltip: 'Log out',
-                          onPressed: () => ref
-                              .read(authControllerProvider.notifier)
-                              .signOut(),
+                          onPressed: () async {
+                            final signedOut = await ref
+                                .read(authControllerProvider.notifier)
+                                .signOut();
+                            if (!signedOut && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Could not sign out. Please try again.',
+                                  ),
+                                ),
+                              );
+                            }
+                          },
                           icon: const Icon(Icons.logout_rounded,
                               color: FlickColors.rose, size: 20),
                         ),
@@ -280,14 +322,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
                               _ProfileStat(
-                                  value: '${reviews.length}', label: 'REVIEWS'),
+                                  value: '$reviewCount', label: 'REVIEWS'),
                               _ProfileStat(
                                   value: '$savedCount', label: 'WATCHLIST'),
                               _ProfileStat(
                                   value: customLists.length.toString(),
                                   label: 'LISTS'),
                               _ProfileStat(
-                                  value: reviews.isEmpty
+                                  value: reviewCount == 0
                                       ? '—'
                                       : avg.toStringAsFixed(1),
                                   label: 'AVG SCORE'),
@@ -382,7 +424,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                   const SectionHeading('Latest Verdict',
                       subtitle: 'Your most recent rating'),
                   const SizedBox(height: 12),
-                  if (reviews.isEmpty)
+                  if (reviewCount == 0)
                     const GlassPanel(
                       child: Padding(
                         padding: EdgeInsets.all(20),
@@ -392,13 +434,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                 color: FlickColors.muted, fontSize: 12)),
                       ),
                     )
-                  else
+                  else if (reviews.isNotEmpty)
                     _ReviewItemCard(review: reviews.first, catalog: catalog),
+                  if (reviews.isEmpty && providerReviews.isNotEmpty)
+                    _ProviderReviewItemCard(review: providerReviews.first),
                 ],
               ),
 
               // 2. Reviews Tab
-              reviews.isEmpty
+              reviewCount == 0
                   ? const Center(
                       child: Padding(
                         padding: EdgeInsets.all(28),
@@ -425,10 +469,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(20, 10, 20, 140),
-                      itemCount: reviews.length,
+                      itemCount: reviewCount,
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) => _ReviewItemCard(
-                          review: reviews[index], catalog: catalog),
+                      itemBuilder: (context, index) => index < reviews.length
+                          ? _ReviewItemCard(
+                              review: reviews[index],
+                              catalog: catalog,
+                            )
+                          : _ProviderReviewItemCard(
+                              review: providerReviews[index - reviews.length],
+                            ),
                     ),
 
               // 3. Watchlist Tab
@@ -463,7 +513,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
                         final id = state.watchlistIds.elementAt(index);
-                        final movieMatch = catalog.where((m) => m.id == id);
+                        final movieMatch = catalog
+                            .where((m) => m.identity == null && m.id == id);
                         if (movieMatch.isEmpty) return const SizedBox.shrink();
                         final movie = movieMatch.first;
                         return InkWell(
@@ -532,7 +583,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               fontWeight: FontWeight.w900)),
                       const Spacer(),
                       ElevatedButton.icon(
-                        onPressed: () => _showCreateListDialog(context, ref),
+                        onPressed: () => _showCreateListDialog(
+                          context,
+                          ref,
+                          providerAware: featureGate.catalogReadsEnabled &&
+                              featureGate.userWritesEnabled,
+                        ),
                         icon: const Icon(Icons.add_rounded, size: 16),
                         label: const Text('New List',
                             style: TextStyle(
@@ -614,11 +670,107 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                             ),
                           ),
                         )),
+                  if (featureGate.catalogReadsEnabled) ...[
+                    const SizedBox(height: 22),
+                    const Text('PROVIDER-AWARE COLLECTIONS',
+                        style: TextStyle(
+                            color: FlickColors.muted,
+                            fontSize: 9,
+                            letterSpacing: 1.5,
+                            fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 12),
+                    if (!featureGate.userReadsEnabled)
+                      const GlassPanel(
+                        child: Text(
+                          'Provider-aware list reads are disabled for this build.',
+                          style: TextStyle(
+                            color: FlickColors.muted,
+                            fontSize: 11,
+                          ),
+                        ),
+                      )
+                    else if (state.providerLists.isEmpty)
+                      const GlassPanel(
+                        child: Text(
+                          'No provider-aware lists yet.',
+                          style: TextStyle(
+                            color: FlickColors.muted,
+                            fontSize: 11,
+                          ),
+                        ),
+                      )
+                    else
+                      ...state.providerLists.map((list) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: GlassPanel(
+                              padding: const EdgeInsets.all(16),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(list.title,
+                                            style: const TextStyle(
+                                                color: FlickColors.text,
+                                                fontWeight: FontWeight.w900)),
+                                        if (list.description.isNotEmpty)
+                                          Text(list.description,
+                                              style: const TextStyle(
+                                                  color: FlickColors.muted,
+                                                  fontSize: 11)),
+                                        Text(
+                                          '${list.items.length} title${list.items.length == 1 ? '' : 's'} saved',
+                                          style: const TextStyle(
+                                              color: FlickColors.lavenderBright,
+                                              fontSize: 10),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    onPressed: () async {
+                                      try {
+                                        await ref
+                                            .read(
+                                                appControllerProvider.notifier)
+                                            .deleteProviderList(list.id);
+                                      } catch (error) {
+                                        if (!context.mounted) return;
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(SnackBar(
+                                          content: Text(
+                                              providerApiErrorMessage(error)),
+                                        ));
+                                      }
+                                    },
+                                    icon: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      color: FlickColors.rose,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )),
+                    if (!featureGate.userWritesEnabled)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          featureGate.userWriteStatus,
+                          style: const TextStyle(
+                            color: FlickColors.muted,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                  ],
                 ],
               ),
 
               // 5. Activity Tab
-              reviews.isEmpty
+              reviewCount == 0
                   ? const Center(
                       child: Padding(
                         padding: EdgeInsets.all(28),
@@ -635,8 +787,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(20, 10, 20, 140),
-                      itemCount: reviews.length,
+                      itemCount: reviewCount,
                       itemBuilder: (context, index) {
+                        if (index >= reviews.length) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _ProviderReviewItemCard(
+                              review: providerReviews[index - reviews.length],
+                            ),
+                          );
+                        }
                         final review = reviews[index];
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 10),
@@ -689,7 +849,8 @@ class _ReviewItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final matches = catalog.where((item) => item.id == review.titleId);
+    final matches = catalog
+        .where((item) => item.identity == null && item.id == review.titleId);
     if (matches.isEmpty) return const SizedBox.shrink();
     final movie = matches.first;
     return InkWell(
@@ -737,6 +898,95 @@ class _ReviewItemCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ProviderReviewItemCard extends ConsumerStatefulWidget {
+  const _ProviderReviewItemCard({required this.review});
+
+  final ProviderUserReview review;
+
+  @override
+  ConsumerState<_ProviderReviewItemCard> createState() =>
+      _ProviderReviewItemCardState();
+}
+
+class _ProviderReviewItemCardState
+    extends ConsumerState<_ProviderReviewItemCard> {
+  late Future<MovieTitle> _titleFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleFuture = ref
+        .read(catalogRepositoryProvider)
+        .getProviderTitleDetails(widget.review.identity);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<MovieTitle>(
+        future: _titleFuture,
+        builder: (context, snapshot) {
+          final title = snapshot.data;
+          final titleLabel = title?.title ??
+              '${widget.review.identity.provider.toUpperCase()} title '
+                  '${widget.review.identity.providerId}';
+          return InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: title == null
+                ? null
+                : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => TitleDetailScreen(movie: title),
+                    )),
+            child: GlassPanel(
+              padding: const EdgeInsets.all(14),
+              radius: 18,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(titleLabel,
+                            style: const TextStyle(
+                                color: FlickColors.text,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13)),
+                        const SizedBox(height: 7),
+                        VerdictBadge(
+                          verdict: widget.review.verdict,
+                          compact: true,
+                        ),
+                        if (widget.review.body.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(widget.review.body,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: FlickColors.muted,
+                                  fontSize: 10,
+                                  height: 1.45))
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    children: [
+                      Text(widget.review.rating.toStringAsFixed(1),
+                          style: const TextStyle(
+                              color: FlickColors.gold,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 17)),
+                      const Icon(Icons.star_rounded,
+                          color: FlickColors.gold, size: 13),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
 }
 
 class _ProfileStat extends StatelessWidget {

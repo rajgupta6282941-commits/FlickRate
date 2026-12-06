@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/sample_titles.dart';
+import '../../data/catalog_repository.dart';
+import '../../data/provider_api_repository.dart';
 import '../../models/movie_title.dart';
+import '../../models/provider_user_data.dart';
 import '../../state/app_controller.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
@@ -15,10 +17,18 @@ class WatchlistScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(appControllerProvider);
-    final catalog = ref.watch(catalogProvider).value ?? sampleTitles;
+    final catalogState = ref.watch(catalogProvider);
+    final catalog = catalogState.value ?? const <MovieTitle>[];
     final movies = catalog
-        .where((movie) => state.watchlistIds.contains(movie.id))
+        .where((movie) =>
+            movie.identity == null && state.watchlistIds.contains(movie.id))
         .toList();
+    final providerItems = state.providerWatchlist.values.toList();
+    final hasSavedIds =
+        state.watchlistIds.isNotEmpty || providerItems.isNotEmpty;
+    final isResolvingLegacyItems = catalogState.isLoading &&
+        movies.isEmpty &&
+        state.watchlistIds.isNotEmpty;
     return AmbientBackground(
       child: SafeArea(
           bottom: false,
@@ -41,7 +51,7 @@ class WatchlistScreen extends ConsumerWidget {
                           style: Theme.of(context).textTheme.headlineLarge),
                       const SizedBox(height: 8),
                       Text(
-                          '${movies.length} title${movies.length == 1 ? '' : 's'} waiting for you.',
+                          '${movies.length + providerItems.length} title${movies.length + providerItems.length == 1 ? '' : 's'} waiting for you.',
                           style: Theme.of(context).textTheme.bodyMedium),
                       const SizedBox(height: 22),
                       GlassPanel(
@@ -67,57 +77,98 @@ class WatchlistScreen extends ConsumerWidget {
                                           color: FlickColors.muted,
                                           fontSize: 10))
                                 ])),
-                            Text(movies.length.toString().padLeft(2, '0'),
+                            Text(
+                                (movies.length + providerItems.length)
+                                    .toString()
+                                    .padLeft(2, '0'),
                                 style: const TextStyle(
                                     color: FlickColors.lavenderBright,
                                     fontWeight: FontWeight.w900,
                                     fontSize: 20)),
                           ])),
                     ]))),
-            movies.isEmpty
-                ? SliverFillRemaining(
+            isResolvingLegacyItems
+                ? const SliverFillRemaining(
                     hasScrollBody: false,
                     child: Center(
-                        child: Padding(
-                            padding: const EdgeInsets.all(25),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: FlickColors.lavender,
+                      ),
+                    ),
+                  )
+                : catalogState.hasError &&
+                        movies.isEmpty &&
+                        state.watchlistIds.isNotEmpty
+                    ? SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
                             child: GlassPanel(
-                                child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                  Container(
-                                      width: 64,
-                                      height: 64,
-                                      decoration: BoxDecoration(
-                                          color: FlickColors.lavender
-                                              .withValues(alpha: 0.12),
-                                          shape: BoxShape.circle),
-                                      child: const Icon(
-                                          Icons.bookmark_border_rounded,
-                                          size: 30,
-                                          color: FlickColors.lavenderBright)),
-                                  const SizedBox(height: 15),
-                                  const Text('Nothing saved. Yet.',
-                                      style: TextStyle(
-                                          color: FlickColors.text,
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 17)),
-                                  const SizedBox(height: 7),
-                                  const Text(
-                                      'When a title catches your eye, tap the bookmark and keep it here for later.',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                          color: FlickColors.muted,
-                                          fontSize: 12,
-                                          height: 1.5)),
-                                ])))))
-                : SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 140),
-                    sliver: SliverList.separated(
-                      itemCount: movies.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) =>
-                          _WatchlistTile(movie: movies[index]),
-                    )),
+                              child: Text(
+                                providerApiErrorMessage(catalogState.error!),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: FlickColors.muted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    : !hasSavedIds
+                        ? SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: Center(
+                                child: Padding(
+                                    padding: const EdgeInsets.all(25),
+                                    child: GlassPanel(
+                                        child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                          Container(
+                                              width: 64,
+                                              height: 64,
+                                              decoration: BoxDecoration(
+                                                  color: FlickColors.lavender
+                                                      .withValues(alpha: 0.12),
+                                                  shape: BoxShape.circle),
+                                              child: const Icon(
+                                                  Icons.bookmark_border_rounded,
+                                                  size: 30,
+                                                  color: FlickColors
+                                                      .lavenderBright)),
+                                          const SizedBox(height: 15),
+                                          const Text('Nothing saved. Yet.',
+                                              style: TextStyle(
+                                                  color: FlickColors.text,
+                                                  fontWeight: FontWeight.w900,
+                                                  fontSize: 17)),
+                                          const SizedBox(height: 7),
+                                          const Text(
+                                              'When a title catches your eye, tap the bookmark and keep it here for later.',
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                  color: FlickColors.muted,
+                                                  fontSize: 12,
+                                                  height: 1.5)),
+                                        ])))))
+                        : SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(20, 18, 20, 140),
+                            sliver: SliverList.separated(
+                              itemCount: movies.length + providerItems.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 12),
+                              itemBuilder: (context, index) => index <
+                                      movies.length
+                                  ? _WatchlistTile(movie: movies[index])
+                                  : _ProviderWatchlistTile(
+                                      item:
+                                          providerItems[index - movies.length],
+                                    ),
+                            )),
           ])),
     );
   }
@@ -178,10 +229,102 @@ class _WatchlistTile extends ConsumerWidget {
         ])),
         IconButton(
             tooltip: 'Remove from watchlist',
-            onPressed: () => ref
-                .read(appControllerProvider.notifier)
-                .toggleWatchlist(movie.id),
+            onPressed: () async {
+              try {
+                if (movie.identity == null) {
+                  await ref
+                      .read(appControllerProvider.notifier)
+                      .toggleWatchlist(movie.id);
+                } else {
+                  await ref
+                      .read(appControllerProvider.notifier)
+                      .toggleProviderWatchlist(movie);
+                }
+              } catch (error) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(providerApiErrorMessage(error)),
+                ));
+              }
+            },
             icon: const Icon(Icons.bookmark_remove_outlined,
                 color: FlickColors.muted)),
       ]));
+}
+
+class _ProviderWatchlistTile extends ConsumerStatefulWidget {
+  const _ProviderWatchlistTile({required this.item});
+
+  final ProviderWatchlistItem item;
+
+  @override
+  ConsumerState<_ProviderWatchlistTile> createState() =>
+      _ProviderWatchlistTileState();
+}
+
+class _ProviderWatchlistTileState
+    extends ConsumerState<_ProviderWatchlistTile> {
+  late Future<MovieTitle> _details;
+
+  @override
+  void initState() {
+    super.initState();
+    _details = ref
+        .read(catalogRepositoryProvider)
+        .getProviderTitleDetails(widget.item.identity);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<MovieTitle>(
+        future: _details,
+        builder: (context, snapshot) {
+          if (snapshot.hasData) {
+            return _WatchlistTile(movie: snapshot.data!);
+          }
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const GlassPanel(
+              child: Center(
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: FlickColors.lavender,
+                ),
+              ),
+            );
+          }
+          return GlassPanel(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    providerApiErrorMessage(snapshot.error!),
+                    style: const TextStyle(
+                      color: FlickColors.muted,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Remove saved title',
+                  onPressed: () async {
+                    try {
+                      await ref
+                          .read(appControllerProvider.notifier)
+                          .removeProviderWatchlist(widget.item.identity);
+                    } catch (error) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(providerApiErrorMessage(error)),
+                      ));
+                    }
+                  },
+                  icon: const Icon(
+                    Icons.bookmark_remove_outlined,
+                    color: FlickColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
 }

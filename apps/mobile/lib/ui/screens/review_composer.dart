@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/provider_api_repository.dart';
 import '../../models/movie_title.dart';
 import '../../models/review.dart';
 import '../../state/app_controller.dart';
@@ -54,17 +55,27 @@ class _ReviewComposerState extends ConsumerState<ReviewComposer> {
     );
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(appControllerProvider.notifier).saveReview(review);
+      if (widget.movie.identity == null) {
+        await ref.read(appControllerProvider.notifier).saveReview(review);
+      } else {
+        await ref.read(appControllerProvider.notifier).saveProviderReview(
+              title: widget.movie,
+              verdict: verdict,
+              rating: _rating,
+              body: _textController.text.trim(),
+              containsSpoilers: _spoilers,
+            );
+      }
       if (!mounted) return;
       Navigator.of(context).pop();
       messenger.showSnackBar(const SnackBar(
           content: Text('Your verdict has been published!'),
           behavior: SnackBarBehavior.floating));
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Could not save this review. Please try again.'),
+      messenger.showSnackBar(SnackBar(
+          content: Text(providerApiErrorMessage(error)),
           behavior: SnackBarBehavior.floating));
     }
   }

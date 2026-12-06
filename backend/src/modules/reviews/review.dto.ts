@@ -43,6 +43,24 @@ export function toPublicReviewDto(
   review: IReview,
   user?: PublicReviewAuthorSource | null,
 ): PublicReviewDto {
+  const author = toPublicReviewAuthorDto(user);
+
+  return {
+    titleId: review.titleId,
+    verdict: review.verdict,
+    rating: review.rating,
+    body: review.body ?? '',
+    containsSpoilers: review.containsSpoilers,
+    name: author.name,
+    username: author.username,
+    createdAt: review.createdAt,
+    author,
+  };
+}
+
+export function toPublicReviewAuthorDto(
+  user?: PublicReviewAuthorSource | null,
+): PublicReviewAuthorDto {
   const username = isPublicValue(user?.username, user?.email)
     ? user.username.trim()
     : 'movie_fan';
@@ -52,14 +70,8 @@ export function toPublicReviewDto(
   const avatar = user?.avatar ?? '';
 
   return {
-    titleId: review.titleId,
-    verdict: review.verdict,
-    rating: review.rating,
-    body: review.body ?? '',
-    containsSpoilers: review.containsSpoilers,
     name,
     username,
-    createdAt: review.createdAt,
-    author: { name, username, avatar },
+    avatar,
   };
 }

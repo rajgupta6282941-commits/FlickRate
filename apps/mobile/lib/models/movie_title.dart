@@ -1,3 +1,5 @@
+import 'title_identity.dart';
+
 class MovieTitle {
   const MovieTitle({
     required this.id,
@@ -12,6 +14,8 @@ class MovieTitle {
     this.runtimeMinutes,
     this.originalLanguage,
     this.isIndian = false,
+    this.identity,
+    this.canonicalTitleId,
   });
 
   final int id;
@@ -26,6 +30,12 @@ class MovieTitle {
   final int? runtimeMinutes;
   final String? originalLanguage;
   final bool isIndian;
+  final TitleIdentity? identity;
+  final String? canonicalTitleId;
+
+  bool get isProviderAware => identity != null;
+
+  String get catalogKey => identity?.key ?? 'legacy:$mediaType:$id';
 
   String get posterUrl => _imageUrl(posterPath, size: 'w500');
   String get backdropUrl => _imageUrl(backdropPath, size: 'w1280');
@@ -112,6 +122,75 @@ class MovieTitle {
       backdropPath: backdrop,
       tmdbRating: rating,
       originalLanguage: 'en',
+    );
+  }
+
+  factory MovieTitle.fromProviderV2(Map<String, dynamic> json) {
+    final identity = TitleIdentity.fromJson(json['identity']);
+    return _fromProviderFields(
+      json,
+      identity: identity,
+      canonicalTitleId: json['canonicalTitleId'] as String?,
+    );
+  }
+
+  factory MovieTitle.fromProviderV2Details(Map<String, dynamic> json) {
+    final detailFields = json['details'];
+    if (detailFields is! Map<String, dynamic>) {
+      throw const FormatException('Provider title details are malformed.');
+    }
+    return _fromProviderFields(
+      detailFields,
+      identity: TitleIdentity.fromJson(
+        detailFields['identity'] ?? json['identity'],
+      ),
+      canonicalTitleId: json['canonicalTitleId'] as String?,
+    );
+  }
+
+  static MovieTitle _fromProviderFields(
+    Map<String, dynamic> json, {
+    required TitleIdentity identity,
+    String? canonicalTitleId,
+  }) {
+    final title = json['title'];
+    final overview = json['overview'];
+    final releaseDate = json['releaseDate'];
+    final posterPath = json['posterPath'];
+    final backdropPath = json['backdropPath'];
+    final rating = json['rating'];
+    final genres = json['genres'];
+    if (title is! String ||
+        title.trim().isEmpty ||
+        (overview != null && overview is! String) ||
+        (releaseDate != null && releaseDate is! String) ||
+        (posterPath != null && posterPath is! String) ||
+        (backdropPath != null && backdropPath is! String) ||
+        (rating != null && rating is! num) ||
+        (genres != null &&
+            (genres is! List || !genres.every((value) => value is String))) ||
+        (canonicalTitleId != null && canonicalTitleId.isEmpty)) {
+      throw const FormatException('Provider title data is malformed.');
+    }
+    final date = releaseDate as String? ?? '';
+    final year = date.length >= 4 ? int.tryParse(date.substring(0, 4)) ?? 0 : 0;
+    final legacyDisplayId = identity.providerIdType == 'number'
+        ? int.tryParse(identity.providerId) ?? 0
+        : 0;
+
+    return MovieTitle(
+      id: legacyDisplayId,
+      title: title,
+      overview: overview as String? ?? '',
+      releaseYear: year,
+      genres: (genres as List<dynamic>? ?? const []).cast<String>(),
+      mediaType: identity.mediaType,
+      posterPath: posterPath as String?,
+      backdropPath: backdropPath as String?,
+      tmdbRating: (rating as num?)?.toDouble() ?? 0,
+      originalLanguage: json['originalLanguage'] as String?,
+      identity: identity,
+      canonicalTitleId: canonicalTitleId,
     );
   }
 

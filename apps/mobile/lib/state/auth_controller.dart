@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -67,28 +69,35 @@ class AuthState {
 }
 
 class AuthController extends Notifier<AuthState> {
-  final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
+  StreamSubscription<User?>? _authSubscription;
+  int _authEventVersion = 0;
+
+  FirebaseAuth get _auth => ref.read(firebaseAuthProvider);
+  SharedPreferencesAsync get _prefs => ref.read(sharedPreferencesAsyncProvider);
 
   Future<String?> _safeGet(String key) async {
-    try {
-      return await _prefs.getString(key);
-    } catch (_) {
-      return null;
-    }
+    return _prefs.getString(key);
   }
 
   Future<void> _safeSet(String key, String value) async {
-    try {
-      await _prefs.setString(key, value);
-    } catch (_) {}
+    await _prefs.setString(key, value);
   }
 
   @override
   AuthState build() {
     try {
-      final user = FirebaseAuth.instance.currentUser;
-      unawaited(_loadProfile(user));
-      return AuthState(firebaseUser: user, isLoading: false);
+      final user = _auth.currentUser;
+      _authSubscription = _auth.authStateChanges().listen(
+        (changedUser) => unawaited(_handleAuthChange(changedUser)),
+        onError: (Object error, StackTrace stackTrace) {
+          state = state.copyWith(
+            isLoading: false,
+            errorMessage: 'Authentication state could not be refreshed.',
+          );
+        },
+      );
+      ref.onDispose(() => _authSubscription?.cancel());
+      return AuthState(firebaseUser: user, isLoading: user != null);
     } catch (e) {
       return const AuthState(
         isLoading: false,
@@ -98,57 +107,77 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  Future<void> _loadProfile(User? user) async {
+  Future<void> _handleAuthChange(User? user) async {
+    if (user?.uid != _auth.currentUser?.uid) return;
+    final eventVersion = ++_authEventVersion;
+    state = AuthState(firebaseUser: user, isLoading: user != null);
     if (user == null) return;
+
     try {
       final raw = await _safeGet('flickrate.user_profile.${user.uid}');
-      if (raw != null) {
-        final profile =
-            UserProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-        state = state.copyWith(profile: profile);
-      } else {
-        final profile = UserProfile(
-          name: user.displayName ?? 'Movie Enthusiast',
-          username: user.email?.split('@').first ?? 'cinephile',
-          email: user.email ?? '',
+      final profile = raw == null
+          ? UserProfile(
+              name: user.displayName ?? 'Movie Enthusiast',
+              username: 'cinephile',
+              email: user.email ?? '',
+            )
+          : UserProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      if (eventVersion == _authEventVersion &&
+          _auth.currentUser?.uid == user.uid) {
+        state = AuthState(
+          firebaseUser: user,
+          profile: profile,
+          isLoading: false,
         );
-        state = state.copyWith(profile: profile);
       }
-    } catch (_) {}
+    } catch (error) {
+      if (eventVersion == _authEventVersion &&
+          _auth.currentUser?.uid == user.uid) {
+        state = AuthState(
+          firebaseUser: user,
+          isLoading: false,
+          errorMessage: 'Could not restore this account profile.',
+        );
+      }
+    }
   }
 
   Future<bool> signIn(String email, String password) async {
-    state = state.copyWith(isLoading: true, clearError: true);
+    final previousState = state;
+    state = const AuthState(isLoading: true);
     try {
-      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+      final credential = await _auth.signInWithEmailAndPassword(
         email: email.trim(),
         password: password,
       );
       final user = credential.user;
-      UserProfile? profile;
-      if (user != null) {
-        final raw = await _safeGet('flickrate.user_profile.${user.uid}');
-        if (raw != null) {
-          profile =
-              UserProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-        } else {
-          profile = UserProfile(
-            name: user.displayName ?? 'Movie Enthusiast',
-            username: user.email?.split('@').first ?? 'cinephile',
-            email: user.email ?? '',
-          );
-        }
+      if (user == null) {
+        state = const AuthState(
+          isLoading: false,
+          errorMessage: 'Login did not return an authenticated user.',
+        );
+        return false;
       }
-      state = AuthState(firebaseUser: user, profile: profile, isLoading: false);
+      await _handleAuthChange(user);
       return true;
     } on FirebaseAuthException catch (e) {
-      state = state.copyWith(
-          isLoading: false, errorMessage: e.message ?? 'Login failed.');
+      _restorePreviousAuthState(previousState, e.message ?? 'Login failed.');
       return false;
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      _restorePreviousAuthState(previousState, e.toString());
       return false;
     }
+  }
+
+  void _restorePreviousAuthState(AuthState previousState, String error) {
+    final currentUser = _auth.currentUser;
+    final sameAccount = currentUser?.uid == previousState.firebaseUser?.uid;
+    state = AuthState(
+      firebaseUser: currentUser,
+      profile: sameAccount ? previousState.profile : null,
+      isLoading: false,
+      errorMessage: error,
+    );
   }
 
   Future<bool> register({
@@ -157,15 +186,16 @@ class AuthController extends Notifier<AuthState> {
     required String email,
     required String password,
   }) async {
-    state = state.copyWith(isLoading: true, clearError: true);
+    final previousState = state;
+    state = const AuthState(isLoading: true);
     try {
-      final credential =
-          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      final credential = await _auth.createUserWithEmailAndPassword(
         email: email.trim(),
         password: password,
       );
       final user = credential.user;
       if (user != null) {
+        _authEventVersion++;
         await user.updateDisplayName(name);
         final profile = UserProfile(
           name: name.trim(),
@@ -174,35 +204,53 @@ class AuthController extends Notifier<AuthState> {
         );
         await _safeSet(
             'flickrate.user_profile.${user.uid}', jsonEncode(profile.toJson()));
-        state =
-            AuthState(firebaseUser: user, profile: profile, isLoading: false);
+        if (_auth.currentUser?.uid == user.uid) {
+          state =
+              AuthState(firebaseUser: user, profile: profile, isLoading: false);
+        }
         return true;
       }
       state = state.copyWith(
           isLoading: false, errorMessage: 'Registration failed.');
       return false;
     } on FirebaseAuthException catch (e) {
-      state = state.copyWith(
-          isLoading: false, errorMessage: e.message ?? 'Registration failed.');
+      _restorePreviousAuthState(
+        previousState,
+        e.message ?? 'Registration failed.',
+      );
       return false;
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      _restorePreviousAuthState(previousState, e.toString());
       return false;
     }
   }
 
-  Future<void> signOut() async {
-    state = state.copyWith(isLoading: true);
+  Future<bool> signOut() async {
+    final previousState = state;
+    state = const AuthState(isLoading: true);
     try {
-      await FirebaseAuth.instance.signOut();
-    } catch (_) {}
-    state = const AuthState(isLoading: false);
+      await _auth.signOut();
+      state = const AuthState(isLoading: false);
+      return true;
+    } catch (error) {
+      debugPrint('Firebase sign-out failed (${error.runtimeType}).');
+      final user = _auth.currentUser;
+      state = AuthState(
+        firebaseUser: user,
+        profile: user?.uid == previousState.firebaseUser?.uid
+            ? previousState.profile
+            : null,
+        isLoading: false,
+        errorMessage: 'Could not sign out. Please try again.',
+      );
+      return false;
+    }
   }
 
   Future<bool> sendPasswordReset(String email) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
+      await _auth.sendPasswordResetEmail(email: email.trim());
       state = state.copyWith(isLoading: false);
       return true;
     } on FirebaseAuthException catch (e) {
@@ -223,9 +271,9 @@ class AuthController extends Notifier<AuthState> {
   }) async {
     final user = state.firebaseUser;
     if (user == null) return false;
+    final uid = user.uid;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      await user.updateDisplayName(name);
       final cleanUsername = username.trim().replaceAll('@', '');
       final updated = UserProfile(
         name: name.trim(),
@@ -233,30 +281,62 @@ class AuthController extends Notifier<AuthState> {
         email: user.email ?? '',
         bio: bio.trim(),
       );
-      await _safeSet(
-          'flickrate.user_profile.${user.uid}', jsonEncode(updated.toJson()));
 
       if (apiBaseUrl.isNotEmpty) {
-        final dio = Dio(BaseOptions(baseUrl: apiBaseUrl));
-        final response = await dio.patch(
+        final dio = createAuthenticatedDio(
+          tokenProvider: ({required forceRefresh}) async {
+            final currentUser = _auth.currentUser;
+            if (currentUser?.uid != uid) return null;
+            return currentUser!.getIdToken(forceRefresh);
+          },
+        );
+        await dio.patch(
           '/api/v1/users/me',
           data: {
             'name': updated.name,
             'username': updated.username,
             'bio': updated.bio,
           },
-          options: Options(headers: {'x-firebase-uid': user.uid}),
+          options: Options(extra: const {'requiresFirebaseAuth': true}),
         );
-        if (response.statusCode != 200) {
-          final errData = response.data as Map<String, dynamic>?;
-          final errMsg = errData?['error']?['message'] as String? ??
-              'Failed to update profile on server.';
-          state = state.copyWith(isLoading: false, errorMessage: errMsg);
-          return false;
-        }
       }
 
-      state = state.copyWith(profile: updated, isLoading: false);
+      String? profileSyncError;
+      try {
+        await user.updateDisplayName(updated.name);
+      } catch (error) {
+        debugPrint('Firebase display-name sync failed (${error.runtimeType}).');
+        profileSyncError =
+            'Profile saved, but Firebase display name sync failed.';
+      }
+
+      try {
+        await _safeSet(
+            'flickrate.user_profile.$uid', jsonEncode(updated.toJson()));
+      } catch (error) {
+        debugPrint(
+          'Profile preference write failed (${error.runtimeType}).',
+        );
+        if (_auth.currentUser?.uid == uid) {
+          state = AuthState(
+            firebaseUser: user,
+            profile: updated,
+            isLoading: false,
+            errorMessage:
+                'Profile saved remotely but could not be cached on this device.',
+          );
+        }
+        return true;
+      }
+
+      if (_auth.currentUser?.uid == uid && state.firebaseUser?.uid == uid) {
+        state = AuthState(
+          firebaseUser: user,
+          profile: updated,
+          isLoading: false,
+          errorMessage: profileSyncError,
+        );
+      }
       return true;
     } on DioException catch (e) {
       final resData = e.response?.data;
@@ -267,12 +347,18 @@ class AuthController extends Notifier<AuthState> {
           msg = errObj['message'] as String?;
         }
       }
-      state = state.copyWith(
+      if (_auth.currentUser?.uid == uid && state.firebaseUser?.uid == uid) {
+        state = state.copyWith(
           isLoading: false,
-          errorMessage: msg ?? e.message ?? 'Profile update failed.');
+          errorMessage: msg ?? e.message ?? 'Profile update failed.',
+        );
+      }
       return false;
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      debugPrint('Profile update failed (${e.runtimeType}).');
+      if (_auth.currentUser?.uid == uid && state.firebaseUser?.uid == uid) {
+        state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      }
       return false;
     }
   }
@@ -280,3 +366,16 @@ class AuthController extends Notifier<AuthState> {
 
 final authControllerProvider =
     NotifierProvider<AuthController, AuthState>(AuthController.new);
+
+final firebaseAuthProvider =
+    Provider<FirebaseAuth>((ref) => FirebaseAuth.instance);
+
+final sharedPreferencesAsyncProvider = Provider<SharedPreferencesAsync>(
+  (ref) => SharedPreferencesAsync(),
+);
+
+final activeAccountUidProvider = Provider<String?>(
+  (ref) => ref.watch(
+    authControllerProvider.select((state) => state.firebaseUser?.uid),
+  ),
+);

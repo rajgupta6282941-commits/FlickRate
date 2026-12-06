@@ -133,6 +133,35 @@ A release build is not a production certification. Test on physical Android devi
 
 The backend returns safe errors if the token is missing/invalid, and the mobile application falls back to the bundled catalogue.
 
+### Provider-aware API v2
+
+V2 title operations use the registered provider identity and never infer a TMDB ID from an unqualified number. Identity objects have this shape:
+
+```json
+{
+  "provider": "framextv",
+  "providerId": "fx-abc",
+  "providerIdType": "string",
+  "mediaType": "movie"
+}
+```
+
+`providerId` is always represented as a string; `providerIdType` records whether the original provider value was a string or safe integer. The canonical serialized query value is `v1:<provider>:<mediaType>:<providerIdType>:<percent-encoded-providerId>`.
+
+- `GET /api/v2/catalog/movies/search?q=interstellar`
+- `GET /api/v2/catalog/tv/search?q=the%20bear`
+- `GET /api/v2/catalog/titles?identity=<serialized-identity>` — resolve a registered title and its provider aliases.
+- `GET /api/v2/catalog/details?identity=<serialized-identity>` — retrieve details from the requested provider. FrameXTV-to-TMDB fallback requires an explicitly verified alias.
+- `GET /api/v2/reviews/title?identity=<serialized-identity>` — public provider-aware reviews.
+- `GET /api/v2/reviews/me` — authenticated user's provider-aware reviews.
+- `POST /api/v2/reviews` and `DELETE /api/v2/reviews/title?identity=<serialized-identity>` — create/update or delete an authenticated user's review.
+- `GET /api/v2/watchlist/me`, `POST /api/v2/watchlist`, and `DELETE /api/v2/watchlist/item?identity=<serialized-identity>` — authenticated provider-aware watchlist operations.
+- `GET /api/v2/lists/me`, `GET /api/v2/lists/:id`, `POST /api/v2/lists`, and `DELETE /api/v2/lists/:id` — authenticated provider-aware custom lists.
+
+V2 review, watchlist, and list writes require a Firebase bearer token. Mutations accept the identity object above in JSON; a list accepts an `items` array of identity objects. V1 numeric routes and legacy records remain unchanged and readable only through their existing numeric API; V2 does not automatically associate legacy IDs with a provider. V2 title lookup requires an identity already present in the catalog alias registry; the movie and TV search endpoints below register usable results for subsequent V2 operations.
+
+V2 movie and TV searches try FrameXTV first, register each usable provider-specific result, and fall back to TMDB when FrameXTV fails or returns no usable results. Result identities retain the source ID type. Provider fields such as `tmdb_id` do not create cross-provider aliases; only the explicit verified-mapping service can link providers. V1 catalogue routes and response formats are unchanged.
+
 ## Design and data notes
 
 - TMDB poster paths are resolved by `MovieTitle.posterUrl` using the documented TMDB image URL format.

@@ -65,9 +65,9 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
     final bio = _userProfile?['bio'] as String? ??
         'Cinephile exploring cinema on FlickRate.';
     final avatar = _userProfile?['avatar'] as String?;
-    final followers =
+    final followers = _userProfile?['followersCount'] as int? ??
         (_userProfile?['followers'] as List<dynamic>? ?? []).length;
-    final following =
+    final following = _userProfile?['followingCount'] as int? ??
         (_userProfile?['following'] as List<dynamic>? ?? []).length;
     final isOwner = name.toLowerCase().contains('raj gupta') ||
         username.toLowerCase().replaceAll(' ', '') == 'rajgupta' ||

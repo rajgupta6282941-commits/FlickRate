@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/sample_titles.dart';
 import '../../models/review.dart';
 import '../../state/app_controller.dart';
 import '../theme.dart';
@@ -18,9 +17,18 @@ class AnalyticsScreen extends ConsumerWidget {
     final state = ref.watch(appControllerProvider);
     final reviews = state.reviews.values.toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    final catalog = ref.watch(catalogProvider).value ?? sampleTitles;
-    final movieById = {for (final movie in catalog) movie.id: movie};
-    final allRatings = reviews.map((review) => review.rating).toList();
+    final providerReviews = state.providerReviews.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final catalog = ref.watch(catalogProvider).value ?? const [];
+    final movieById = {
+      for (final movie in catalog)
+        if (movie.identity == null) movie.id: movie,
+    };
+    final reviewCount = reviews.length + providerReviews.length;
+    final allRatings = [
+      ...reviews.map((review) => review.rating),
+      ...providerReviews.map((review) => review.rating),
+    ];
     final average = allRatings.isEmpty
         ? 0.0
         : allRatings.reduce((a, b) => a + b) / allRatings.length;
@@ -28,6 +36,9 @@ class AnalyticsScreen extends ConsumerWidget {
       for (final verdict in ReviewVerdict.values) verdict: 0
     };
     for (final review in reviews) {
+      verdictCounts[review.verdict] = (verdictCounts[review.verdict] ?? 0) + 1;
+    }
+    for (final review in providerReviews) {
       verdictCounts[review.verdict] = (verdictCounts[review.verdict] ?? 0) + 1;
     }
     final topVerdicts = verdictCounts.entries
@@ -44,10 +55,15 @@ class AnalyticsScreen extends ConsumerWidget {
     final topGenres = genreCounts.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final monthReviews = reviews
-        .where((review) =>
-            review.createdAt.month == DateTime.now().month &&
-            review.createdAt.year == DateTime.now().year)
-        .length;
+            .where((review) =>
+                review.createdAt.month == DateTime.now().month &&
+                review.createdAt.year == DateTime.now().year)
+            .length +
+        providerReviews
+            .where((review) =>
+                review.createdAt.month == DateTime.now().month &&
+                review.createdAt.year == DateTime.now().year)
+            .length;
 
     return AmbientBackground(
       child: SafeArea(
@@ -77,7 +93,7 @@ class AnalyticsScreen extends ConsumerWidget {
                       Expanded(
                           child: _MetricCard(
                               label: 'REVIEWS',
-                              value: '${reviews.length}',
+                              value: '$reviewCount',
                               icon: Icons.rate_review_rounded,
                               color: FlickColors.lavenderBright)),
                       const SizedBox(width: 10),
@@ -96,7 +112,8 @@ class AnalyticsScreen extends ConsumerWidget {
                       Expanded(
                           child: _MetricCard(
                               label: 'WATCHLIST',
-                              value: '${state.watchlistIds.length}',
+                              value:
+                                  '${state.watchlistIds.length + state.providerWatchlist.length}',
                               icon: Icons.bookmark_rounded,
                               color: FlickColors.mint)),
                       const SizedBox(width: 10),

@@ -352,10 +352,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
-                          'Don’t have an account?',
-                          style:
-                              TextStyle(color: FlickColors.muted, fontSize: 13),
+                        const Flexible(
+                          child: Text(
+                            'Don’t have an account?',
+                            style: TextStyle(
+                              color: FlickColors.muted,
+                              fontSize: 13,
+                            ),
+                          ),
                         ),
                         TextButton(
                           onPressed: () {
